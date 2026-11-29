@@ -1,26 +1,238 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: dark;
+  /* cores de sistema do iOS (modo escuro) */
+  --bg: #000000;
+  --s1: #1c1c1e;
+  --s2: #2c2c2e;
+  --s3: #3a3a3c;
+  --sep: rgba(84, 84, 88, 0.6);
+  --ink: #ffffff;
+  --ink-2: #a1a1a6;
+  --ink-3: #8e8e93;
+  --ink-4: #636366;
+  --fill: rgba(120, 120, 128, 0.24);
+  --accent: #5eead4;
+  --on-accent: #03201b;
+  --danger: #ff453a;
+  /* paleta fixa de estado do guia de gráficos (orçamentos, variações) */
+  --good: #0ca30c;
+  --warn: #fab219;
+  --serious: #ec835a;
+  --crit: #d03b3b;
+  --bar: rgba(18, 18, 20, 0.8);
+  --toast: rgba(44, 44, 46, 0.94);
+  --glass: rgba(118, 118, 128, 0.24);
+  --glass-edge: rgba(255, 255, 255, 0.08);
+  /* escurece o símbolo dos ícones de categoria (só no modo claro) */
+  --glyph-dim: 0%;
+  /* gráfico circular: cores contrastantes a começar no verde do logo (validadas nos dois modos) */
+  --pie-1: #18a48f;
+  --pie-2: #8f7cf2;
+  --pie-3: #c4861f;
+  --pie-4: #3f8ff0;
+  --pie-5: #e0628a;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* cores de sistema do iOS (modo claro) */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f2f2f7;
+  --s1: #ffffff;
+  --s2: #eeeef2;
+  --s3: #dcdce1;
+  --sep: rgba(60, 60, 67, 0.18);
+  --ink: #000000;
+  --ink-2: #4a4a50;
+  --ink-3: #7c7c82;
+  --ink-4: #b4b4ba;
+  --fill: rgba(120, 120, 128, 0.12);
+  --accent: #0d9e88;
+  --on-accent: #ffffff;
+  --danger: #e5352b;
+  --bar: rgba(249, 249, 251, 0.82);
+  --toast: rgba(255, 255, 255, 0.96);
+  --glass: rgba(255, 255, 255, 0.72);
+  --glass-edge: rgba(0, 0, 0, 0.06);
+  --glyph-dim: 30%;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-s1: var(--s1);
+  --color-s2: var(--s2);
+  --color-s3: var(--s3);
+  --color-sep: var(--sep);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --color-fill: var(--fill);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-serious: var(--serious);
+  --color-crit: var(--crit);
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-inter),
+    "Helvetica Neue", system-ui, sans-serif;
+  --font-rounded:
+    ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont,
+    var(--font-inter), system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--bg);
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overscroll-behavior-y: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* números em coluna (listas, eixos); os números grandes ficam proporcionais */
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* toque: encolhe um pouco, como no iOS */
+.press {
+  transition:
+    transform 0.25s var(--ease-out),
+    background-color 0.2s,
+    opacity 0.2s;
+}
+.press:active {
+  transform: scale(0.96);
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.fade-up {
+  animation: fade-up 0.42s var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 30ms);
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.pop {
+  display: inline-block;
+  animation: pop 0.45s var(--ease-out);
+}
+
+@keyframes caret {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+.caret {
+  animation: caret 1.05s steps(1) infinite;
+}
+
+/* modo de edição: os itens tremem como no ecrã principal do iPhone */
+@keyframes jiggle {
+  0% {
+    transform: rotate(-0.7deg);
+  }
+  50% {
+    transform: rotate(0.7deg);
+  }
+  100% {
+    transform: rotate(-0.7deg);
+  }
+}
+.jiggle {
+  animation: jiggle 0.32s ease-in-out infinite;
+}
+.jiggle:nth-child(2n) {
+  animation-duration: 0.36s;
+  animation-delay: -0.16s;
+}
+
+/* ecrã de abertura: os traços do logo (e o ¢) desenham-se (pathLength = 1) */
+@keyframes splash-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.splash-draw {
+  stroke-dasharray: 1 2;
+  animation: splash-draw 0.6s var(--ease-out) both;
+}
+@keyframes splash-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.splash-fade {
+  animation: splash-fade 0.4s var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

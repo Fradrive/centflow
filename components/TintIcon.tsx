@@ -1,0 +1,16 @@
+import type { Icon } from "@phosphor-icons/react";
+
+/** Ícone "tinted" do iOS: símbolo na sua cor, fundo suave da mesma cor */
+export default function TintIcon({ icon: Glyph, color }: { icon: Icon; color: string }) {
+  return (
+    <span
+      className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[9px]"
+      style={{
+        background: `color-mix(in srgb, ${color} 18%, transparent)`,
+        color: `color-mix(in oklab, ${color}, black var(--glyph-dim))`,
+      }}
+    >
+      <Glyph size={18} weight="fill" />
+    </span>
+  );
+}
