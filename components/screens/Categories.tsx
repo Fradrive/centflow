@@ -1,19 +1,16 @@
 "use client";
 
-import {
-  CaretRight,
-  DotsSixVertical,
-  PencilSimple,
-} from "@phosphor-icons/react";
+import { DotsSixVertical, PencilSimple } from "@phosphor-icons/react";
 import { AnimatePresence, Reorder, useDragControls } from "motion/react";
 import { useState } from "react";
 import AddTile from "@/components/AddTile";
 import CategoryGlyph from "@/components/CategoryGlyph";
-import { BackButton, EditToggle } from "@/components/NavButtons";
+import { BackButton, Chevron, EditToggle } from "@/components/NavButtons";
 import LargeTitle from "@/components/LargeTitle";
 import { collapse } from "@/components/motion";
 import type { ManageTarget } from "@/components/ManageSheet";
 import { monthKey, monthName } from "@/lib/dates";
+import { t } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
 import { sumBy } from "@/lib/stats";
 import { addCategory, reorderCategories } from "@/lib/store";
@@ -45,7 +42,7 @@ function Row({
       dragListener={false}
       dragControls={drag}
       {...collapse}
-      className="relative overflow-hidden bg-s1 after:absolute after:bottom-0 after:left-[64px] after:right-0 after:h-px after:bg-sep last:after:hidden"
+      className="relative overflow-hidden bg-s1 after:absolute after:bottom-0 after:start-[64px] after:end-0 after:h-px after:bg-sep last:after:hidden"
       whileDrag={{
         scale: 1.03,
         boxShadow: "0 12px 32px rgba(0,0,0,0.4)",
@@ -55,7 +52,7 @@ function Row({
       <div className="flex items-center">
         <button
           onClick={onPress}
-          className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-left active:bg-s2"
+          className="flex min-w-0 flex-1 items-center gap-3 py-3 ps-4 text-start active:bg-s2"
         >
           <span className={editing ? "jiggle" : undefined}>
             <CategoryGlyph category={category} size={34} />
@@ -64,7 +61,7 @@ function Row({
             <span className="block truncate text-[17px]">{category.name}</span>
             {category.budget ? (
               <span className="block text-[13px] text-ink-3">
-                Orçamento {formatMoney(category.budget)}
+                {t("categories.budget", { amount: formatMoney(category.budget) })}
               </span>
             ) : null}
           </span>
@@ -79,18 +76,14 @@ function Row({
               <span className="tnum shrink-0 text-[15px] text-ink-2">
                 {total > 0 ? formatMoney(total) : ""}
               </span>
-              <CaretRight
-                size={14}
-                weight="bold"
-                className="mr-4 shrink-0 text-ink-4"
-              />
+              <Chevron className="me-4 shrink-0 text-ink-4" />
             </>
           )}
         </button>
         {editing && (
           <span
             onPointerDown={(e) => drag.start(e)}
-            aria-label={`Mover ${category.name}`}
+            aria-label={t("categories.move", { name: category.name })}
             className="grid h-12 w-12 shrink-0 cursor-grab touch-none place-items-center text-ink-3"
           >
             <DotsSixVertical size={22} weight="bold" />
@@ -120,8 +113,8 @@ export default function Categories({
   return (
     <>
       <LargeTitle
-        title="Categorias"
-        subtitle={`Gasto em ${monthName(month)}`}
+        title={t("categories.title")}
+        subtitle={t("categories.subtitle", { month: monthName(month) })}
         leading={<BackButton onClick={onBack} />}
         trailing={
           <EditToggle
@@ -136,8 +129,7 @@ export default function Categories({
 
       {editing && (
         <p className="fade-up mt-3 px-1 text-[13px] text-ink-3">
-          Toca numa categoria para mudar o nome, o ícone, a cor ou o orçamento.
-          Arrasta pela pega para reordenar.
+          {t("categories.editHint")}
         </p>
       )}
 
@@ -170,8 +162,8 @@ export default function Categories({
             active={adding}
             onOpen={() => setAdding(true)}
             onClose={() => setAdding(false)}
-            label="Nova categoria"
-            placeholder="Nome da categoria"
+            label={t("categories.new")}
+            placeholder={t("categories.namePlaceholder")}
             onSubmit={addCategory}
           />
         </div>

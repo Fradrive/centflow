@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from "react";
 import { dayOfMonth, isLastDayOfMonth, monthKey, nextOccurrence, todayISO } from "./dates";
+import { DEFAULT_LANGUAGE, LEGACY_LANGUAGE, isLanguage, language, setLanguage } from "./i18n";
 import { setCurrency } from "./money";
 import { freeColor, legacyColor } from "./palette";
-import { CARRO, GASOLEO_ID, SEED, SEED_ICONS } from "./seed";
+import { CARRO, GASOLEO_ID, SEED, SEED_ICONS, localizeSeeds, markSeeds } from "./seed";
 import type { Category, Entry, Recurring, Settings, State } from "./types";
 
 const KEY = "centflow:v1";
@@ -22,12 +23,17 @@ function newId(): string {
   );
 }
 
-/** Completa dados guardados por versões anteriores da app */
-function migrate(s: Stored): State {
+/**
+ * Completa dados guardados por versões anteriores da app. Os dados de antes dos idiomas
+ * estão em português: os nomes iniciais passam para a língua `fallback`.
+ */
+function migrate(s: Stored, fallback = DEFAULT_LANGUAGE): State {
   const hasGasoleo =
     !s.subcategories && s.items.some((i) => i.id === GASOLEO_ID);
   const noHues = s.categories.every((c) => c.hue === undefined && !c.color);
-  return {
+  const saved = s.settings?.language;
+  const lang = isLanguage(saved) ? saved : fallback;
+  const migrated: State = {
     categories: s.categories.map((c, i) => ({
       ...c,
       color: c.color ?? legacyColor(noHues ? i : c.hue),
@@ -41,8 +47,10 @@ function migrate(s: Stored): State {
       : s.items,
     entries: s.entries,
     recurring: s.recurring ?? [],
-    settings: { ...SEED.settings, ...s.settings },
+    settings: { ...SEED.settings, ...s.settings, language: lang },
   };
+  if (isLanguage(saved)) return migrated;
+  return localizeSeeds(markSeeds(migrated, LEGACY_LANGUAGE), LEGACY_LANGUAGE, lang);
 }
 
 /** Cria os registos das subscrições que já venceram (inclui dias em que a app esteve fechada) */
@@ -90,6 +98,7 @@ function load(): State {
 function getSnapshot(): State {
   if (!state) {
     state = load();
+    setLanguage(state.settings.language);
     setCurrency(state.settings.currency);
   }
   return state;
@@ -108,6 +117,7 @@ function subscribe(listener: () => void) {
 
 function commit(next: State) {
   state = next;
+  setLanguage(next.settings.language);
   setCurrency(next.settings.currency);
   persist(next);
   listeners.forEach((l) => l());
@@ -124,7 +134,8 @@ export function restoreState(data: unknown): boolean {
   if (!s || !Array.isArray(s.categories) || !Array.isArray(s.items) || !Array.isArray(s.entries)) {
     return false;
   }
-  commit(generate(migrate(s as Stored), todayISO()));
+  // uma cópia antiga (sem idioma) fica no idioma que está a ser usado
+  commit(generate(migrate(s as Stored, language()), todayISO()));
   return true;
 }
 
@@ -140,7 +151,13 @@ export function syncRecurring() {
 
 export function updateSettings(patch: Partial<Settings>) {
   const s = getSnapshot();
-  commit({ ...s, settings: { ...s.settings, ...patch } });
+  const next = { ...s, settings: { ...s.settings, ...patch } };
+  // os nomes iniciais (que ninguém mudou) acompanham o idioma
+  commit(
+    patch.language && patch.language !== s.settings.language
+      ? localizeSeeds(next, s.settings.language, patch.language)
+      : next,
+  );
 }
 
 /* Registos */
@@ -208,7 +225,9 @@ export function updateCategory(
   const s = getSnapshot();
   commit({
     ...s,
-    categories: s.categories.map((c) => (c.id === id ? { ...c, ...patch } : c)),
+    categories: s.categories.map((c) =>
+      c.id !== id ? c : { ...c, ...patch, seed: patch.name && patch.name !== c.name ? undefined : c.seed },
+    ),
   });
 }
 
@@ -246,7 +265,9 @@ export function renameSubcategory(id: string, name: string) {
   const s = getSnapshot();
   commit({
     ...s,
-    subcategories: s.subcategories.map((x) => (x.id === id ? { ...x, name } : x)),
+    subcategories: s.subcategories.map((x) =>
+      x.id !== id ? x : { ...x, name, seed: name !== x.name ? undefined : x.seed },
+    ),
   });
 }
 
@@ -280,7 +301,9 @@ export function renameItem(id: string, name: string) {
   const s = getSnapshot();
   commit({
     ...s,
-    items: s.items.map((i) => (i.id === id ? { ...i, name } : i)),
+    items: s.items.map((i) =>
+      i.id !== id ? i : { ...i, name, seed: name !== i.name ? undefined : i.seed },
+    ),
   });
 }
 

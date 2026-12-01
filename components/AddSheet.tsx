@@ -1,12 +1,15 @@
 "use client";
 
-import { CaretLeft, CaretRight } from "@phosphor-icons/react";
+import { CaretLeft } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import AddTile from "@/components/AddTile";
+import AutoHeight from "@/components/AutoHeight";
 import CategoryGlyph from "@/components/CategoryGlyph";
 import { AmountPanel, useAmount } from "@/components/Keypad";
+import { noFlash } from "@/components/motion";
 import Sheet from "@/components/Sheet";
+import { isRTL, t } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
 import { addCategory, addItem } from "@/lib/store";
 import type { Item, State } from "@/lib/types";
@@ -31,6 +34,13 @@ type Step = "amount" | "category" | "item";
 
 const STEPS: Step[] = ["amount", "category", "item"];
 
+/** Passos a deslizar como numa navegação (o que sai usa sempre a direção mais recente) */
+const stepVariants = {
+  enter: (shift: number) => ({ opacity: 0, x: shift }),
+  center: { opacity: 1, x: 0 },
+  exit: (shift: number) => ({ opacity: 0, x: -shift }),
+};
+
 /** Nova despesa: valor → categoria → item (ou só o valor, se o item já vier escolhido) */
 export default function AddSheet({ state, today, itemId, onSave, onClose }: Props) {
   const amount = useAmount();
@@ -42,9 +52,7 @@ export default function AddSheet({ state, today, itemId, onSave, onClose }: Prop
   const [adding, setAdding] = useState(false);
 
   const fixedItem = itemId ? state.items.find((i) => i.id === itemId) : undefined;
-  const category = state.categories.find(
-    (c) => c.id === (fixedItem?.categoryId ?? categoryId),
-  );
+  const category = state.categories.find((c) => c.id === (fixedItem?.categoryId ?? categoryId));
 
   function go(next: Step) {
     setDirection(STEPS.indexOf(next) > STEPS.indexOf(step) ? 1 : -1);
@@ -66,7 +74,7 @@ export default function AddSheet({ state, today, itemId, onSave, onClose }: Prop
 
   const back = (to: Step, label: string) => (
     <button onClick={() => go(to)} className="flex items-center gap-0.5 py-1 text-[17px] text-accent">
-      <CaretLeft size={18} weight="bold" />
+      <CaretLeft size={18} weight="bold" mirrored={isRTL()} />
       {label}
     </button>
   );
@@ -85,7 +93,7 @@ export default function AddSheet({ state, today, itemId, onSave, onClose }: Prop
               </div>
             </>
           ) : (
-            <h2 className="flex-1 text-center text-[17px] font-semibold">Nova despesa</h2>
+            <h2 className="flex-1 text-center text-[17px] font-semibold">{t("add.title")}</h2>
           )}
         </div>
         <AmountPanel
@@ -105,9 +113,9 @@ export default function AddSheet({ state, today, itemId, onSave, onClose }: Prop
         >
           {fixedItem
             ? amount.cents > 0
-              ? `Guardar ${formatMoney(amount.cents)}`
-              : "Guardar"
-            : "Escolher categoria"}
+              ? t("common.saveAmount", { amount: formatMoney(amount.cents) })
+              : t("common.save")
+            : t("add.chooseCategory")}
         </button>
       </>
     );
@@ -115,10 +123,10 @@ export default function AddSheet({ state, today, itemId, onSave, onClose }: Prop
     body = (
       <>
         <div className="mb-4 flex items-center justify-between">
-          {back("amount", "Valor")}
+          {back("amount", t("add.amount"))}
           <span className="tnum text-[17px] font-semibold">{formatMoney(amount.cents)}</span>
         </div>
-        <h2 className="mb-3 text-[22px] font-bold">Categoria</h2>
+        <h2 className="mb-3 text-[22px] font-bold">{t("add.category")}</h2>
         <div className="grid grid-cols-3 gap-2">
           {state.categories.map((c) => (
             <button
@@ -139,8 +147,8 @@ export default function AddSheet({ state, today, itemId, onSave, onClose }: Prop
             active={adding}
             onOpen={() => setAdding(true)}
             onClose={() => setAdding(false)}
-            label="Nova categoria"
-            placeholder="Nome da categoria"
+            label={t("add.newCategory")}
+            placeholder={t("add.categoryName")}
             onSubmit={(name) => {
               setCategoryId(addCategory(name));
               go("item");
@@ -153,34 +161,34 @@ export default function AddSheet({ state, today, itemId, onSave, onClose }: Prop
     body = (
       <>
         <div className="mb-4 flex items-center justify-between">
-          {back("category", "Categorias")}
+          {back("category", t("add.categories"))}
           <span className="tnum text-[17px] font-semibold">{formatMoney(amount.cents)}</span>
         </div>
         <div className="mb-3 flex items-center gap-3">
           <CategoryGlyph category={category} size={34} />
-          <h2 className="text-[22px] font-bold">{category?.name}</h2>
+          <h2 className="min-w-0 truncate text-[22px] font-bold">{category?.name}</h2>
         </div>
         {groups.length === 0 ? (
-          <p className="py-4 text-center text-[15px] text-ink-3">
-            Esta categoria ainda não tem itens.
-          </p>
+          <p className="py-4 text-center text-[15px] text-ink-3">{t("add.noItems")}</p>
         ) : (
           <div className="space-y-4">
             {groups.map((g) => (
               <div key={g.id || "direct"}>
                 {g.name && (
-                  <p className="mb-1.5 px-4 text-[13px] uppercase tracking-[0.04em] text-ink-3">{g.name}</p>
+                  <p className="mb-1.5 px-1 text-[13px] uppercase tracking-[0.04em] text-ink-3">{g.name}</p>
                 )}
-                <ul className="overflow-hidden rounded-[14px] bg-s2">
+                {/* cada item é um botão: tocar regista logo a despesa */}
+                <div className="grid grid-cols-2 gap-2">
                   {g.items.map((item) => (
-                    <li key={item.id} className="relative after:absolute after:bottom-0 after:left-4 after:right-0 after:h-px after:bg-sep last:after:hidden">
-                      <button onClick={() => save(item)} className="flex w-full items-center justify-between px-4 py-3.5 text-left text-[17px] active:bg-s3">
-                        {item.name}
-                        <CaretRight size={14} weight="bold" className="text-ink-4" />
-                      </button>
-                    </li>
+                    <button
+                      key={item.id}
+                      onClick={() => save(item)}
+                      className="press min-h-[52px] truncate rounded-[16px] bg-s2 px-4 py-3 text-start text-[16px] font-medium active:bg-s3"
+                    >
+                      {item.name}
+                    </button>
                   ))}
-                </ul>
+                </div>
               </div>
             ))}
           </div>
@@ -190,8 +198,8 @@ export default function AddSheet({ state, today, itemId, onSave, onClose }: Prop
             active={adding}
             onOpen={() => setAdding(true)}
             onClose={() => setAdding(false)}
-            label="Novo item"
-            placeholder="Nome do item"
+            label={t("add.newItem")}
+            placeholder={t("add.itemName")}
             onSubmit={(name) => {
               if (!categoryId) return;
               const id = addItem(categoryId, name);
@@ -203,21 +211,27 @@ export default function AddSheet({ state, today, itemId, onSave, onClose }: Prop
     );
   }
 
+  const shift = (isRTL() ? -1 : 1) * direction * 56;
+
   return (
-    <Sheet label="Nova despesa" onClose={onClose}>
-      <div className="overflow-hidden px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-        <AnimatePresence mode="wait" initial={false} custom={direction}>
+    <Sheet label={t("add.title")} onClose={onClose}>
+      <AutoHeight>
+        <AnimatePresence mode="popLayout" initial={false} custom={shift}>
           <motion.div
             key={step}
-            initial={{ opacity: 0, x: direction * 48 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: direction * -48 }}
-            transition={{ type: "spring", stiffness: 420, damping: 38 }}
+            {...noFlash}
+            custom={shift}
+            variants={stepVariants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={{ type: "spring", stiffness: 420, damping: 40, opacity: { duration: 0.18 } }}
+            className="w-full px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
           >
             {body}
           </motion.div>
         </AnimatePresence>
-      </div>
+      </AutoHeight>
     </Sheet>
   );
 }

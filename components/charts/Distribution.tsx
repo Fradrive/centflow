@@ -4,6 +4,7 @@ import { ChartDonut } from "@phosphor-icons/react";
 import { useState } from "react";
 import ChartCard, { ChartEmpty } from "@/components/charts/ChartCard";
 import { useReady } from "@/components/useReady";
+import { list, t } from "@/lib/i18n";
 import { formatMoney, percent } from "@/lib/money";
 
 export type Slice = {
@@ -46,7 +47,7 @@ export default function Distribution({ slices, total, active, emptyText }: Props
   );
 
   return (
-    <ChartCard icon={ChartDonut} title="Por categoria">
+    <ChartCard icon={ChartDonut} title={t("chart.byCategory")}>
       {total <= 0 ? (
         <ChartEmpty text={emptyText} />
       ) : (
@@ -58,9 +59,7 @@ export default function Distribution({ slices, total, active, emptyText }: Props
               height={SIZE}
               className="-rotate-90"
               role="img"
-              aria-label={`Gasto por categoria: ${shown
-                .map((s) => `${s.name} ${formatMoney(s.value)}`)
-                .join(", ")}`}
+              aria-label={t("chart.share", { list: list(shown.map((s) => `${s.name} ${formatMoney(s.value)}`)) })}
             >
               <circle
                 cx={SIZE / 2}
@@ -96,7 +95,7 @@ export default function Distribution({ slices, total, active, emptyText }: Props
             </svg>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
               <span className="max-w-[86px] truncate text-[12px] text-ink-3">
-                {sel ? sel.name : "Total"}
+                {sel ? sel.name : t("chart.total")}
               </span>
               <span className="tnum text-[17px] font-semibold tracking-[-0.01em]">
                 {formatMoney(sel ? sel.value : total)}
@@ -109,7 +108,7 @@ export default function Distribution({ slices, total, active, emptyText }: Props
               <li key={s.id}>
                 <button
                   onClick={() => toggle(s.id)}
-                  className="flex w-full items-center gap-2 py-[5px] text-left transition-opacity duration-200"
+                  className="flex w-full items-center gap-2 py-[5px] text-start transition-opacity duration-200"
                   style={{ opacity: sel && sel.id !== s.id ? 0.4 : 1 }}
                 >
                   <span

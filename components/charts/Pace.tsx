@@ -1,10 +1,11 @@
 "use client";
 
 import { ChartLine } from "@phosphor-icons/react";
-import { useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import ChartCard, { ChartEmpty } from "@/components/charts/ChartCard";
 import { useReady } from "@/components/useReady";
-import { monthName } from "@/lib/dates";
+import { dateInMonth, monthName, monthShort, shortDate } from "@/lib/dates";
+import { num, t } from "@/lib/i18n";
 import { formatMoney, formatWhole } from "@/lib/money";
 import { niceMax } from "@/lib/stats";
 
@@ -16,6 +17,10 @@ const PT = 8;
 const PB = 20;
 const PW = W - PL - PR;
 const PH = H - PT - PB;
+/** Manter o dedo parado este tempo começa a escolher o dia a arrastar (como nas Bolsas do iPhone) */
+const HOLD_MS = 160;
+/** Mais do que isto antes do tempo acima é um deslize (carrossel ou scroll), não uma escolha */
+const SLOP = 10;
 
 type Point = [number, number];
 
@@ -76,11 +81,17 @@ type Props = {
   active: boolean;
 };
 
-/** Gasto acumulado ao longo do mês, comparado com o mês anterior */
+/**
+ * Gasto acumulado ao longo do mês, com o mês anterior em cinzento por trás.
+ * Tocar escolhe o dia mais próximo; manter o dedo e arrastar percorre os dias.
+ * Com um dia escolhido, o topo mostra só o acumulado até esse dia (sem comparar).
+ */
 export default function Pace(props: Props) {
   const { month, prevMonth, cur, prev, lastDay, isCurrent, active } = props;
   const ready = useReady(active);
-  const [hover, setHover] = useState<number | null>(null);
+  const [selected, setSelected] = useState<number | null>(null);
+  const [area, setArea] = useState<HTMLDivElement | null>(null);
+  const gesture = useRef<{ x: number; y: number; timer: number; scrubbing: boolean; moved: boolean } | null>(null);
 
   const n = cur.length;
   const curName = monthName(month);
@@ -89,51 +100,127 @@ export default function Pace(props: Props) {
   const prevAt = lastDay > 0 ? (prev[Math.min(lastDay, prev.length) - 1] ?? 0) : 0;
   const prevEnd = prev[Math.min(prev.length, n) - 1] ?? 0;
   const max = niceMax(Math.max(curAt, prevEnd));
+  // um dia escolhido noutro mês (ou que deixou de ter dados) não fica marcado
+  const day = selected !== null && selected <= lastDay ? selected : null;
 
-  const x = (day: number) => PL + ((day - 1) / (n - 1)) * PW;
+  const x = (d: number) => PL + ((d - 1) / (n - 1)) * PW;
   const y = (v: number) => PT + PH - (v / max) * PH;
   const curPts = cur.slice(0, lastDay).map((v, i): Point => [x(i + 1), y(v)]);
   const prevPts = prev.slice(0, n).map((v, i): Point => [x(i + 1), y(v)]);
   const end = curPts[curPts.length - 1];
-  const area = end
-    ? `${smooth(curPts)} L${end[0].toFixed(1)} ${y(0)} L${x(1)} ${y(0)} Z`
-    : "";
+  const fill = end ? `${smooth(curPts)} L${end[0].toFixed(1)} ${y(0)} L${x(1)} ${y(0)} Z` : "";
   const diff = curAt - prevAt;
 
-  function pick(e: MouseEvent<SVGRectElement>) {
-    const svg = e.currentTarget.ownerSVGElement;
-    if (!svg) return;
-    const box = svg.getBoundingClientRect();
-    const vx = ((e.clientX - box.left) / box.width) * W;
-    const day = Math.min(Math.max(Math.round(((vx - PL) / PW) * (n - 1)) + 1, 1), n);
-    setHover((h) => (e.type === "click" && h === day ? null : day));
+  /** Dia mais próximo do dedo (só até ao último dia com dados) */
+  function dayAt(clientX: number): number {
+    const box = area?.getBoundingClientRect();
+    if (!box || lastDay < 1) return 1;
+    const vx = ((clientX - box.left) / box.width) * W;
+    return Math.min(Math.max(Math.round(((vx - PL) / PW) * (n - 1)) + 1, 1), lastDay);
+  }
+
+  // enquanto se arrasta a escolher o dia, a página e o carrossel não mexem
+  useEffect(() => {
+    if (!area) return;
+    const block = (e: TouchEvent) => {
+      if (gesture.current?.scrubbing) e.preventDefault();
+    };
+    area.addEventListener("touchmove", block, { passive: false });
+    return () => area.removeEventListener("touchmove", block);
+  }, [area]);
+
+  function endGesture() {
+    if (gesture.current) clearTimeout(gesture.current.timer);
+    gesture.current = null;
+  }
+
+  function onPointerDown(e: PointerEvent<HTMLDivElement>) {
+    if (e.pointerType === "mouse") return;
+    endGesture();
+    const { clientX, clientY } = e;
+    const timer = window.setTimeout(() => {
+      if (!gesture.current || gesture.current.moved) return;
+      gesture.current.scrubbing = true;
+      setSelected(dayAt(clientX));
+    }, HOLD_MS);
+    gesture.current = { x: clientX, y: clientY, timer, scrubbing: false, moved: false };
+  }
+
+  function onPointerMove(e: PointerEvent<HTMLDivElement>) {
+    if (e.pointerType === "mouse") {
+      setSelected(dayAt(e.clientX));
+      return;
+    }
+    const g = gesture.current;
+    if (!g) return;
+    if (g.scrubbing) {
+      setSelected(dayAt(e.clientX));
+    } else if (Math.hypot(e.clientX - g.x, e.clientY - g.y) > SLOP) {
+      g.moved = true;
+      clearTimeout(g.timer);
+    }
+  }
+
+  function onPointerUp(e: PointerEvent<HTMLDivElement>) {
+    const g = gesture.current;
+    if (e.pointerType === "mouse") {
+      // clicar no mesmo dia tira a escolha
+      const d = dayAt(e.clientX);
+      setSelected((s) => (s === d ? null : d));
+      return;
+    }
+    if (g && !g.scrubbing && !g.moved) {
+      const d = dayAt(e.clientX);
+      setSelected((s) => (s === d ? null : d));
+    }
+    endGesture();
   }
 
   const draw = (delay = 0) => ({
     transition: `stroke-dashoffset 1.1s var(--ease-out) ${delay}s`,
   });
 
+  let headline = "";
+  if (day !== null) {
+    headline = t("chart.paceDay", { date: shortDate(dateInMonth(month, day)), amount: formatMoney(cur[day - 1]) });
+  } else if (prevAt > 0) {
+    const vars = { amount: formatMoney(Math.abs(diff)), month: prevName };
+    headline =
+      diff >= 0
+        ? t(isCurrent ? "chart.paceAboveToDate" : "chart.paceAbove", vars)
+        : t(isCurrent ? "chart.paceBelowToDate" : "chart.paceBelow", vars);
+  } else {
+    headline = t("chart.paceUpTo", { amount: formatMoney(curAt), day: lastDay });
+  }
+
   let body;
   if (lastDay === 0) {
-    body = <ChartEmpty text="Este mês ainda não começou." />;
+    body = <ChartEmpty text={t("chart.notStarted")} />;
   } else if (curAt === 0 && prevEnd === 0) {
-    body = <ChartEmpty text="Sem despesas para comparar." />;
+    body = <ChartEmpty text={t("chart.nothingToCompare")} />;
   } else {
     body = (
       <div>
-        <p className="text-[13px] text-ink-2">
-          {prevAt > 0
-            ? `${formatMoney(Math.abs(diff))} ${diff >= 0 ? "acima" : "abaixo"} de ${prevName}${
-                isCurrent ? " à mesma data" : ""
-              }`
-            : `${formatMoney(curAt)} até dia ${lastDay}`}
+        <p className={`tnum text-[13px] transition-colors ${day !== null ? "font-semibold text-ink" : "text-ink-2"}`}>
+          {headline}
         </p>
-        <div className="relative mt-2">
+        <div
+          ref={setArea}
+          dir="ltr"
+          className="relative mt-2 select-none"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={endGesture}
+          onPointerLeave={(e) => {
+            if (e.pointerType === "mouse") setSelected(null);
+          }}
+        >
           <svg
             viewBox={`0 0 ${W} ${H}`}
             className="block h-auto w-full overflow-visible"
             role="img"
-            aria-label={`${curName}: ${formatMoney(curAt)} até dia ${lastDay}. ${prevName}: ${formatMoney(prevAt)} no mesmo dia.`}
+            aria-label={t("chart.paceLabel", { month: curName, amount: formatMoney(curAt), day: lastDay })}
           >
             <defs>
               <linearGradient id="pace-fill" x1="0" y1="0" x2="0" y2="1">
@@ -142,23 +229,18 @@ export default function Pace(props: Props) {
               </linearGradient>
             </defs>
 
-            {[0, 0.5, 1].map((t) => (
-              <g key={t}>
+            {[0, 0.5, 1].map((f) => (
+              <g key={f}>
                 <line
                   x1={PL}
                   x2={W - PR}
-                  y1={y(max * t)}
-                  y2={y(max * t)}
+                  y1={y(max * f)}
+                  y2={y(max * f)}
                   strokeWidth={1}
-                  style={{ stroke: t === 0 ? "var(--s3)" : "var(--s2)" }}
+                  style={{ stroke: f === 0 ? "var(--s3)" : "var(--s2)" }}
                 />
-                <text
-                  x={W - PR + 6}
-                  y={y(max * t) + 3.5}
-                  textAnchor="start"
-                  className="tnum fill-ink-3 text-[10px]"
-                >
-                  {formatWhole(max * t)}
+                <text x={W - PR + 6} y={y(max * f) + 3.5} textAnchor="start" className="tnum fill-ink-3 text-[10px]">
+                  {formatWhole(max * f)}
                 </text>
               </g>
             ))}
@@ -170,7 +252,7 @@ export default function Pace(props: Props) {
                 textAnchor={d === 1 ? "start" : d === n ? "end" : "middle"}
                 className="tnum fill-ink-3 text-[10px]"
               >
-                {d === 1 ? `1 ${curName.slice(0, 3)}` : d}
+                {d === 1 ? shortDate(dateInMonth(month, 1)) : num(d)}
               </text>
             ))}
 
@@ -183,10 +265,14 @@ export default function Pace(props: Props) {
               pathLength={1}
               strokeDasharray="1"
               strokeDashoffset={ready ? 0 : 1}
-              style={{ stroke: "var(--ink-4)", ...draw() }}
+              style={{
+                stroke: "var(--ink-4)",
+                opacity: day !== null ? 0.45 : 1,
+                transition: "stroke-dashoffset 1.1s var(--ease-out), opacity 0.25s",
+              }}
             />
             <path
-              d={area}
+              d={fill}
               fill="url(#pace-fill)"
               style={{ opacity: ready ? 1 : 0, transition: "opacity 0.8s var(--ease-out) 0.35s" }}
             />
@@ -206,11 +292,7 @@ export default function Pace(props: Props) {
                 cx={end[0]}
                 cy={end[1]}
                 r={10}
-                style={{
-                  fill: "var(--accent)",
-                  opacity: ready ? 0.18 : 0,
-                  transition: "opacity 0.4s 1s",
-                }}
+                style={{ fill: "var(--accent)", opacity: ready ? 0.18 : 0, transition: "opacity 0.4s 1s" }}
               />
             )}
             {end && (
@@ -219,87 +301,24 @@ export default function Pace(props: Props) {
                 cy={end[1]}
                 r={4.5}
                 strokeWidth={2}
-                style={{
-                  fill: "var(--accent)",
-                  stroke: "var(--s1)",
-                  opacity: ready ? 1 : 0,
-                  transition: "opacity 0.3s 0.9s",
-                }}
+                style={{ fill: "var(--accent)", stroke: "var(--s1)", opacity: ready ? 1 : 0, transition: "opacity 0.3s 0.9s" }}
               />
             )}
 
-            {hover !== null && (
+            {day !== null && (
               <g pointerEvents="none">
-                <line
-                  x1={x(hover)}
-                  x2={x(hover)}
-                  y1={PT}
-                  y2={PT + PH}
-                  strokeWidth={1}
-                  style={{ stroke: "var(--ink-3)" }}
+                <line x1={x(day)} x2={x(day)} y1={PT} y2={PT + PH} strokeWidth={1.5} style={{ stroke: "var(--accent)", opacity: 0.5 }} />
+                <circle cx={x(day)} cy={y(cur[day - 1])} r={12} style={{ fill: "var(--accent)", opacity: 0.18 }} />
+                <circle
+                  cx={x(day)}
+                  cy={y(cur[day - 1])}
+                  r={5.5}
+                  strokeWidth={2.5}
+                  style={{ fill: "var(--accent)", stroke: "var(--s1)" }}
                 />
-                {prev[hover - 1] !== undefined && (
-                  <circle
-                    cx={x(hover)}
-                    cy={y(prev[hover - 1])}
-                    r={4}
-                    strokeWidth={2}
-                    style={{ fill: "var(--ink-4)", stroke: "var(--s1)" }}
-                  />
-                )}
-                {hover <= lastDay && (
-                  <circle
-                    cx={x(hover)}
-                    cy={y(cur[hover - 1])}
-                    r={4.5}
-                    strokeWidth={2}
-                    style={{ fill: "var(--accent)", stroke: "var(--s1)" }}
-                  />
-                )}
               </g>
             )}
-
-            <rect
-              x={PL}
-              y={0}
-              width={PW}
-              height={H}
-              fill="transparent"
-              onClick={pick}
-              onPointerMove={(e) => {
-                if (e.pointerType === "mouse") pick(e);
-              }}
-              onPointerLeave={(e) => {
-                if (e.pointerType === "mouse") setHover(null);
-              }}
-            />
           </svg>
-
-          {hover !== null && (
-            <div
-              className="pointer-events-none absolute -top-1 z-10 min-w-[128px] rounded-xl bg-s3/95 px-2.5 py-2 text-[12px] shadow-[0_6px_20px_rgba(0,0,0,0.45)] backdrop-blur"
-              style={{
-                left: `${(x(hover) / W) * 100}%`,
-                transform: `translateX(${hover > n * 0.55 ? "calc(-100% - 8px)" : "8px"})`,
-              }}
-            >
-              <p className="mb-1 text-ink-3">Dia {hover}</p>
-              {hover <= lastDay && (
-                <p className="flex items-center gap-2">
-                  <span className="h-[2px] w-3 rounded-full bg-accent" />
-                  <span className="tnum font-semibold">{formatMoney(cur[hover - 1])}</span>
-                  <span className="text-ink-3">{curName}</span>
-                </p>
-              )}
-              {prev[hover - 1] !== undefined && (
-                <p className="flex items-center gap-2">
-                  <span className="h-[2px] w-3 rounded-full bg-ink-4" />
-                  <span className="tnum font-semibold">{formatMoney(prev[hover - 1])}</span>
-                  <span className="text-ink-3">{prevName}</span>
-                </p>
-              )}
-            </div>
-          )}
         </div>
       </div>
     );
@@ -308,11 +327,11 @@ export default function Pace(props: Props) {
   return (
     <ChartCard
       icon={ChartLine}
-      title="Ritmo do mês"
+      title={t("chart.pace")}
       meta={
         <span className="flex items-center gap-2.5">
-          <Key color="var(--accent)" label={curName.slice(0, 3)} />
-          <Key color="var(--ink-4)" label={prevName.slice(0, 3)} />
+          <Key color="var(--accent)" label={monthShort(month)} />
+          <Key color="var(--ink-4)" label={monthShort(prevMonth)} />
         </span>
       }
     >

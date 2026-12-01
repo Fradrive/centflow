@@ -5,9 +5,11 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import CategoryGlyph from "@/components/CategoryGlyph";
 import { CATEGORY_ICONS } from "@/components/icons";
+import { fade, noFlash } from "@/components/motion";
 import Sheet from "@/components/Sheet";
-import { amountToText, currencySymbol, parseAmount } from "@/lib/money";
-import { COLORS } from "@/lib/palette";
+import { list, t, tn, type Key } from "@/lib/i18n";
+import { amountToField, currencySymbol, parseAmount } from "@/lib/money";
+import { COLORS, LIGHT_COLORS } from "@/lib/palette";
 import {
   deleteCategory,
   deleteItem,
@@ -24,59 +26,34 @@ export type ManageTarget = {
   id: string;
 };
 
-const NOUN = {
-  category: "categoria",
-  subcategory: "subcategoria",
-  item: "item",
-} as const;
+const TEXT: Record<ManageTarget["kind"], { title: Key; edit: Key; remove: Key }> = {
+  category: { title: "manage.category", edit: "manage.editCategory", remove: "manage.deleteCategory" },
+  subcategory: { title: "manage.subcategory", edit: "manage.editSubcategory", remove: "manage.deleteSubcategory" },
+  item: { title: "manage.item", edit: "manage.editItem", remove: "manage.deleteItem" },
+};
 
-function find(state: State, t: ManageTarget) {
-  if (t.kind === "category") return state.categories.find((c) => c.id === t.id);
-  if (t.kind === "subcategory")
-    return state.subcategories.find((s) => s.id === t.id);
-  return state.items.find((i) => i.id === t.id);
-}
-
-const plural = (n: number, one: string, many: string) =>
-  `${n} ${n === 1 ? one : many}`;
-
-function joinPT(parts: string[]): string {
-  if (parts.length < 2) return parts[0] ?? "";
-  return `${parts.slice(0, -1).join(", ")} e ${parts[parts.length - 1]}`;
+function find(state: State, target: ManageTarget) {
+  if (target.kind === "category") return state.categories.find((c) => c.id === target.id);
+  if (target.kind === "subcategory") return state.subcategories.find((s) => s.id === target.id);
+  return state.items.find((i) => i.id === target.id);
 }
 
 /** Aviso com tudo o que desaparece ao apagar */
-function cascadeWarning(state: State, t: ManageTarget): string {
+function cascadeWarning(state: State, target: ManageTarget): string {
   const items =
-    t.kind === "item"
-      ? state.items.filter((i) => i.id === t.id)
-      : state.items.filter(
-          (i) => (t.kind === "category" ? i.categoryId : i.subcategoryId) === t.id,
-        );
+    target.kind === "item"
+      ? state.items.filter((i) => i.id === target.id)
+      : state.items.filter((i) => (target.kind === "category" ? i.categoryId : i.subcategoryId) === target.id);
   const ids = new Set(items.map((i) => i.id));
   const entries = state.entries.filter((e) => ids.has(e.itemId)).length;
-  const subs =
-    t.kind === "category"
-      ? state.subcategories.filter((s) => s.categoryId === t.id).length
-      : 0;
+  const subs = target.kind === "category" ? state.subcategories.filter((s) => s.categoryId === target.id).length : 0;
   const parts = [
-    subs > 0 ? plural(subs, "subcategoria", "subcategorias") : "",
-    t.kind !== "item" && items.length > 0
-      ? plural(items.length, "item", "itens")
-      : "",
-    entries > 0 ? plural(entries, "registo", "registos") : "",
+    subs > 0 ? tn("manage.subcategories", subs) : "",
+    target.kind !== "item" && items.length > 0 ? tn("manage.items", items.length) : "",
+    entries > 0 ? tn("manage.entries", entries) : "",
   ].filter(Boolean);
-  return parts.length
-    ? `Apaga também ${joinPT(parts)}. Não dá para desfazer.`
-    : "Não dá para desfazer.";
+  return parts.length ? t("manage.alsoDeletes", { list: list(parts) }) : t("manage.noUndo");
 }
-
-const fade = {
-  initial: { opacity: 0 },
-  animate: { opacity: 1 },
-  exit: { opacity: 0 },
-  transition: { duration: 0.15 },
-};
 
 type Props = {
   target: ManageTarget;
@@ -94,25 +71,18 @@ export default function ManageSheet({ target, onClose }: Props) {
   const [name, setName] = useState(entity?.name ?? "");
   const [icon, setIcon] = useState(category?.icon ?? "tag");
   const [color, setColor] = useState(category?.color ?? "gray");
-  const [budget, setBudget] = useState(
-    category?.budget ? amountToText(category.budget) : "",
-  );
+  const [budget, setBudget] = useState(category?.budget ? amountToField(category.budget) : "");
   const [confirming, setConfirming] = useState(false);
   if (!entity) return null;
 
-  const noun = NOUN[target.kind];
+  const text = TEXT[target.kind];
   const valid = name.trim().length > 0;
 
   function save() {
     const n = name.trim();
     if (!n) return;
     if (target.kind === "category") {
-      updateCategory(target.id, {
-        name: n,
-        icon,
-        color,
-        budget: parseAmount(budget) || undefined,
-      });
+      updateCategory(target.id, { name: n, icon, color, budget: parseAmount(budget) || undefined });
     } else if (target.kind === "subcategory") {
       renameSubcategory(target.id, n);
     } else {
@@ -129,26 +99,32 @@ export default function ManageSheet({ target, onClose }: Props) {
   }
 
   return (
-    <Sheet label={`Editar ${noun}`} onClose={onClose}>
+    <Sheet label={t(text.edit)} onClose={onClose}>
       <div className="px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <div className="mb-4 flex items-center justify-between">
           <button onClick={onClose} className="px-1 py-1 text-[17px] text-accent">
-            Cancelar
+            {t("common.cancel")}
           </button>
-          <h2 className="text-[17px] font-semibold first-letter:uppercase">{noun}</h2>
+          <h2 className="text-[17px] font-semibold">{t(text.title)}</h2>
           <button
             onClick={save}
             disabled={!valid}
             className="px-1 py-1 text-[17px] font-semibold text-accent disabled:text-ink-4"
           >
-            Guardar
+            {t("common.save")}
           </button>
         </div>
 
         <div className="space-y-6">
           {category && (
             <div className="flex justify-center">
-              <motion.div key={`${icon}-${color}`} initial={{ scale: 0.85 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 22 }}>
+              <motion.div
+                key={`${icon}-${color}`}
+                {...noFlash}
+                initial={{ scale: 0.85 }}
+                animate={{ scale: 1 }}
+                transition={{ type: "spring", stiffness: 500, damping: 22 }}
+              >
                 <CategoryGlyph category={{ icon, color }} size={72} />
               </motion.div>
             </div>
@@ -160,8 +136,8 @@ export default function ManageSheet({ target, onClose }: Props) {
             onKeyDown={(e) => {
               if (e.key === "Enter") save();
             }}
-            placeholder="Nome"
-            aria-label="Nome"
+            placeholder={t("common.name")}
+            aria-label={t("common.name")}
             enterKeyHint="done"
             className="w-full rounded-[14px] bg-s2 px-4 py-3.5 text-center text-[17px] font-semibold outline-none placeholder:font-normal placeholder:text-ink-4"
           />
@@ -172,7 +148,7 @@ export default function ManageSheet({ target, onClose }: Props) {
                 {COLORS.map((c) => (
                   <button
                     key={c.key}
-                    aria-label={c.name}
+                    aria-label={t(`color.${c.key}`)}
                     aria-pressed={color === c.key}
                     onClick={() => setColor(c.key)}
                     className="press grid aspect-square place-items-center rounded-full"
@@ -181,7 +157,9 @@ export default function ManageSheet({ target, onClose }: Props) {
                       boxShadow: color === c.key ? `0 0 0 3px var(--s2), 0 0 0 5px ${c.hex}` : undefined,
                     }}
                   >
-                    {color === c.key && <Check size={16} weight="bold" className="text-black/70" />}
+                    {color === c.key && (
+                      <Check size={16} weight="bold" className={LIGHT_COLORS.has(c.key) ? "text-black/70" : "text-white"} />
+                    )}
                   </button>
                 ))}
               </div>
@@ -204,20 +182,18 @@ export default function ManageSheet({ target, onClose }: Props) {
 
               <div>
                 <label className="flex items-center gap-3 rounded-[14px] bg-s2 px-4 py-3.5">
-                  <span className="flex-1 text-[17px]">Orçamento mensal</span>
+                  <span className="flex-1 text-[17px]">{t("manage.budget")}</span>
                   <input
                     value={budget}
                     onChange={(e) => setBudget(e.target.value.replace(/[^\d,.]/g, ""))}
                     inputMode="decimal"
-                    placeholder="Nenhum"
-                    aria-label="Orçamento mensal"
-                    className="tnum w-24 bg-transparent text-right text-[17px] outline-none placeholder:text-ink-4"
+                    placeholder={t("common.none")}
+                    aria-label={t("manage.budget")}
+                    className="tnum w-24 bg-transparent text-end text-[17px] outline-none placeholder:text-ink-4"
                   />
                   <span className="text-[17px] text-ink-3">{currencySymbol()}</span>
                 </label>
-                <p className="mt-2 px-4 text-[13px] text-ink-3">
-                  A barra fica amarela a partir de 85% e vermelha quando passas o limite.
-                </p>
+                <p className="mt-2 px-4 text-[13px] text-ink-3">{t("manage.budgetHint")}</p>
               </div>
             </>
           )}
@@ -225,25 +201,31 @@ export default function ManageSheet({ target, onClose }: Props) {
           <div className="overflow-hidden rounded-[14px] bg-s2">
             <AnimatePresence mode="wait" initial={false}>
               {confirming ? (
-                <motion.div key="confirm" {...fade} className="p-4">
+                <motion.div key="confirm" {...fade(0, 0.15)} className="p-4">
                   <p className="text-[15px] text-ink-2">{cascadeWarning(state, target)}</p>
                   <div className="mt-3 flex gap-2">
-                    <button onClick={() => setConfirming(false)} className="press h-11 flex-1 rounded-full bg-s3 text-[16px] font-medium">
-                      Cancelar
+                    <button
+                      onClick={() => setConfirming(false)}
+                      className="press h-11 flex-1 rounded-full bg-s3 text-[16px] font-medium"
+                    >
+                      {t("common.cancel")}
                     </button>
-                    <button onClick={remove} className="press h-11 flex-1 rounded-full bg-crit text-[16px] font-semibold text-white">
-                      Apagar
+                    <button
+                      onClick={remove}
+                      className="press h-11 flex-1 rounded-full bg-crit text-[16px] font-semibold text-white"
+                    >
+                      {t("common.delete")}
                     </button>
                   </div>
                 </motion.div>
               ) : (
                 <motion.button
                   key="ask"
-                  {...fade}
+                  {...fade(0, 0.15)}
                   onClick={() => setConfirming(true)}
                   className="w-full px-4 py-3.5 text-center text-[17px] text-danger active:bg-s3"
                 >
-                  Apagar {noun}
+                  {t(text.remove)}
                 </motion.button>
               )}
             </AnimatePresence>

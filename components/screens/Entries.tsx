@@ -4,9 +4,11 @@ import { Receipt } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import EntryRow from "@/components/EntryRow";
 import LargeTitle from "@/components/LargeTitle";
+import { GearButton } from "@/components/NavButtons";
 import { collapse } from "@/components/motion";
 import Reveal from "@/components/Reveal";
-import { dayLabel, monthKey, monthName, monthTitle, yearOf } from "@/lib/dates";
+import { dayLabel, monthKey, monthName, monthTitle, yearLabel } from "@/lib/dates";
+import { t, tn } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
 import { sum } from "@/lib/stats";
 import type { Entry, State } from "@/lib/types";
@@ -16,19 +18,14 @@ type Props = {
   month: string;
   today: string;
   onPickMonth: () => void;
+  onSettings: () => void;
   onOpen: (entryId: string) => void;
 };
 
 type Group = { date: string; entries: Entry[] };
 
 /** Lista do mês agrupada por dia, como os movimentos da Carteira do iPhone */
-export default function Entries({
-  state,
-  month,
-  today,
-  onPickMonth,
-  onOpen,
-}: Props) {
+export default function Entries({ state, month, today, onPickMonth, onSettings, onOpen }: Props) {
   const itemById = new Map(state.items.map((i) => [i.id, i]));
   const catById = new Map(state.categories.map((c) => [c.id, c]));
   const subById = new Map(state.subcategories.map((s) => [s.id, s]));
@@ -50,13 +47,13 @@ export default function Entries({
     <>
       <LargeTitle
         title={monthTitle(month)}
-        subtitle={`Registos · ${yearOf(month)}`}
+        subtitle={t("entries.subtitle", { year: yearLabel(month) })}
         onTitle={onPickMonth}
+        accessory={<GearButton onClick={onSettings} />}
       />
 
       <p className="fade-up mt-2 text-[15px] text-ink-2">
-        {list.length} {list.length === 1 ? "registo" : "registos"} ·{" "}
-        <span className="tnum">{formatMoney(sum(list))}</span>
+        {tn("entries.count", list.length)} · <span className="tnum">{formatMoney(sum(list))}</span>
       </p>
 
       {groups.length === 0 ? (
@@ -64,27 +61,17 @@ export default function Entries({
           <span className="grid h-16 w-16 place-items-center rounded-full bg-s1 text-ink-3">
             <Receipt size={30} />
           </span>
-          <p className="mt-4 text-[17px] font-semibold">
-            Sem registos em {monthName(month)}
-          </p>
-          <p className="mt-1 text-[15px] text-ink-3">
-            Toca em + para registar uma despesa.
-          </p>
+          <p className="mt-4 text-[17px] font-semibold">{t("entries.emptyTitle", { month: monthName(month) })}</p>
+          <p className="mt-1 text-[15px] text-ink-3">{t("entries.emptyText")}</p>
         </div>
       ) : (
         <div className="mt-5">
           <AnimatePresence initial={false}>
             {groups.map((g, gi) => (
-              <motion.div
-                key={g.date}
-                {...collapse}
-                className={`overflow-hidden ${gi ? "pt-8" : ""}`}
-              >
+              <motion.div key={g.date} {...collapse} className={`overflow-hidden ${gi ? "pt-8" : ""}`}>
                 <Reveal>
                   <div className="mb-1.5 flex items-baseline justify-between px-4 text-[13px] text-ink-3">
-                    <h2 className="uppercase tracking-[0.04em]">
-                      {dayLabel(g.date, today)}
-                    </h2>
+                    <h2 className="uppercase tracking-[0.04em]">{dayLabel(g.date, today)}</h2>
                     <span className="tnum">{formatMoney(sum(g.entries))}</span>
                   </div>
                   <ul className="overflow-hidden rounded-[20px] bg-s1">
@@ -97,11 +84,7 @@ export default function Entries({
                             entry={e}
                             item={item}
                             category={item && catById.get(item.categoryId)}
-                            sub={
-                              item?.subcategoryId
-                                ? subById.get(item.subcategoryId)
-                                : undefined
-                            }
+                            sub={item?.subcategoryId ? subById.get(item.subcategoryId) : undefined}
                             onClick={() => onOpen(e.id)}
                           />
                         );

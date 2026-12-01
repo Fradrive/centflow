@@ -1,4 +1,5 @@
 import { iso, todayISO } from "./dates";
+import { t } from "./i18n";
 import type { State } from "./types";
 
 const DB = "centflow";
@@ -81,13 +82,13 @@ export async function saveDailyBackup(state: State): Promise<void> {
  * (para guardar em Ficheiros/iCloud); se não der, descarrega o ficheiro.
  */
 export async function exportBackup(state: State): Promise<"shared" | "downloaded" | "cancelled"> {
-  const name = `centflow-copia-${todayISO()}.json`;
+  const name = `${t("backup.fileName")}-${todayISO()}.json`;
   const json = JSON.stringify({ app: "centflow", version: 1, data: state });
   for (const type of ["application/json", "text/plain"]) {
     const file = new File([json], name, { type });
     if (navigator.canShare?.({ files: [file] })) {
       try {
-        await navigator.share({ files: [file], title: "Cópia do centflow" });
+        await navigator.share({ files: [file], title: t("backup.shareTitle") });
         return "shared";
       } catch (e) {
         if (e instanceof DOMException && e.name === "AbortError") return "cancelled";

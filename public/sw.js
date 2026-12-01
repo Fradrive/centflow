@@ -1,5 +1,5 @@
 // Service worker do Centflow: deixa a app abrir sem rede (os dados já vivem no telemóvel)
-const CACHE = "centflow-v1";
+const CACHE = "centflow-v2";
 
 self.addEventListener("install", () => self.skipWaiting());
 

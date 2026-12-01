@@ -34,6 +34,8 @@
   --pie-4: #3f8ff0;
   --pie-5: #e0628a;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  /* curva da transição de navegação do iOS */
+  --page-ease: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 /* cores de sistema do iOS (modo claro) */
@@ -87,9 +89,26 @@
 
 html {
   background: var(--bg);
-  scroll-behavior: smooth;
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
+}
+
+/*
+ * Cada página tem o seu scroll (ver .page-scroll). O documento só tem 1px a mais: no iPhone,
+ * tocar na barra de estado leva o documento ao topo e a app usa isso para subir a página aberta.
+ */
+html {
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar {
+  display: none;
+}
+body {
+  min-height: calc(100% + 1px);
 }
 
 body {
@@ -97,7 +116,7 @@ body {
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overscroll-behavior-y: none;
+  overscroll-behavior: none;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -112,6 +131,248 @@ textarea {
 button {
   cursor: pointer;
   touch-action: manipulation;
+}
+
+/*
+ * Páginas, como no iPhone: cada uma ocupa o ecrã, tem o seu scroll (com o "elástico")
+ * e a sua camada fixa na GPU. As transições são animações CSS que acabam no estado
+ * normal da página, por isso não há troca de estilos no fim (no iPhone isso pisca).
+ * Curva e deslocamentos da transição de navegação do iOS, como no Ionic (ios.transition.ts).
+ */
+.page {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--bg);
+  will-change: transform;
+}
+.page::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  background: #000;
+  /* --dim: escurecer a de baixo enquanto se desliza para voltar */
+  opacity: var(--dim, 0);
+  pointer-events: none;
+}
+/* a deslizar para voltar: a de cima com sombra; no fim, as duas acabam o movimento sozinhas */
+.page-swiping {
+  box-shadow: 0 0 32px rgba(0, 0, 0, 0.18);
+}
+.page-settling {
+  transition: transform 280ms var(--page-ease);
+}
+.page-settling::after {
+  transition: opacity 280ms var(--page-ease);
+}
+.page-scroll {
+  position: absolute;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.page-bar {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  z-index: 30;
+}
+
+.page-push-in,
+.page-pop-out {
+  box-shadow: 0 0 32px rgba(0, 0, 0, 0.14);
+}
+.page-push-in {
+  animation: page-enter 420ms var(--page-ease) both;
+}
+.page-push-under {
+  animation: page-recede 420ms var(--page-ease) both;
+}
+.page-push-under::after {
+  animation: page-dim 420ms var(--page-ease) both;
+}
+.page-pop-out {
+  animation: page-leave 420ms var(--page-ease) both;
+}
+.page-pop-in {
+  animation: page-return 420ms var(--page-ease) both;
+}
+.page-pop-in::after {
+  animation: page-undim 420ms var(--page-ease) both;
+}
+.page-fade-in {
+  animation: page-fade 200ms ease-out both;
+}
+[dir="rtl"] .page-push-in {
+  animation-name: page-enter-rtl;
+}
+[dir="rtl"] .page-push-under {
+  animation-name: page-recede-rtl;
+}
+[dir="rtl"] .page-pop-out {
+  animation-name: page-leave-rtl;
+}
+[dir="rtl"] .page-pop-in {
+  animation-name: page-return-rtl;
+}
+
+@keyframes page-enter {
+  from {
+    transform: translate3d(100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes page-recede {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-30%, 0, 0);
+  }
+}
+@keyframes page-leave {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
+}
+@keyframes page-return {
+  from {
+    transform: translate3d(-30%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes page-enter-rtl {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes page-recede-rtl {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(30%, 0, 0);
+  }
+}
+@keyframes page-leave-rtl {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+@keyframes page-return-rtl {
+  from {
+    transform: translate3d(30%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+@keyframes page-dim {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.16;
+  }
+}
+@keyframes page-undim {
+  from {
+    opacity: 0.16;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/*
+ * Vidro das barras (efeito de "scroll edge" do iOS): desfoque com transparência que
+ * se desvanece na borda, em vez de uma linha a separar.
+ */
+.glass-bottom,
+.glass-top {
+  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+  backdrop-filter: blur(16px) saturate(1.6);
+}
+.glass-bottom {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--bg) 0%, transparent),
+    color-mix(in srgb, var(--bg) 70%, transparent) 42%,
+    color-mix(in srgb, var(--bg) 86%, transparent)
+  );
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 38%);
+  mask-image: linear-gradient(to bottom, transparent, #000 38%);
+}
+.glass-top {
+  background: linear-gradient(
+    to top,
+    color-mix(in srgb, var(--bg) 0%, transparent),
+    color-mix(in srgb, var(--bg) 72%, transparent) 40%,
+    color-mix(in srgb, var(--bg) 86%, transparent)
+  );
+  -webkit-mask-image: linear-gradient(to top, transparent, #000 34%);
+  mask-image: linear-gradient(to top, transparent, #000 34%);
+}
+
+/* "joia" das categorias no Início: quadrado com os cantos dos outros ícones (30% do lado), luz em cima e sombra da mesma cor */
+.jewel {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10.8px;
+  color: #fff;
+  background: radial-gradient(
+    circle at 32% 24%,
+    color-mix(in oklab, var(--c), white 30%),
+    var(--c) 52%,
+    color-mix(in oklab, var(--c), black 24%)
+  );
+  box-shadow:
+    0 6px 16px -6px color-mix(in srgb, var(--c) 80%, transparent),
+    inset 0 1px 1px rgba(255, 255, 255, 0.35),
+    inset 0 -2px 4px rgba(0, 0, 0, 0.18);
+}
+.jewel[data-light] {
+  color: rgba(0, 0, 0, 0.72);
+}
+
+/* frase da marca e saudação: letra serifada elegante (itálico só onde a escrita o tem) */
+.elegant {
+  font-family: var(--font-elegant), "New York", ui-serif, Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+:lang(zh) .elegant,
+:lang(hi) .elegant,
+:lang(bn) .elegant,
+:lang(ar) .elegant {
+  font-style: normal;
 }
 
 /* números em coluna (listas, eixos); os números grandes ficam proporcionais */
@@ -202,10 +463,10 @@ button {
   animation-delay: -0.16s;
 }
 
-/* ecrã de abertura: os traços do logo (e o ¢) desenham-se (pathLength = 1) */
+/* ecrã de abertura: os traços do ¢ desenham-se (pathLength = 1; 1.02 para a ponta redonda não aparecer antes) */
 @keyframes splash-draw {
   from {
-    stroke-dashoffset: 1;
+    stroke-dashoffset: 1.02;
   }
   to {
     stroke-dashoffset: 0;

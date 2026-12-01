@@ -2,10 +2,17 @@
 
 import {
   Bell,
-  CaretRight,
   ChatCircleText,
   CloudArrowUp,
+  Coins,
+  CurrencyCny,
+  CurrencyDollar,
   CurrencyEur,
+  CurrencyGbp,
+  CurrencyInr,
+  CurrencyJpy,
+  CurrencyKrw,
+  CurrencyRub,
   Heart,
   Info,
   Moon,
@@ -13,30 +20,42 @@ import {
   Star,
   Translate,
   Trash,
+  User,
   type Icon,
 } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
-import { BackButton } from "@/components/NavButtons";
 import LargeTitle from "@/components/LargeTitle";
+import { BackButton, Chevron } from "@/components/NavButtons";
 import SettingIcon from "@/components/TintIcon";
-import { CURRENCIES } from "@/lib/money";
+import { LANGUAGES, t } from "@/lib/i18n";
 import { updateSettings } from "@/lib/store";
 import type { Settings as SettingsData, Theme } from "@/lib/types";
 
 type Props = {
   settings: SettingsData;
   onBack: () => void;
+  onName: () => void;
+  onLanguage: () => void;
   onCurrency: () => void;
   onBackup: () => void;
   onClearData: () => void;
+  onHelp: () => void;
 };
 
-const THEMES: { id: Theme; label: string }[] = [
-  { id: "system", label: "Sistema" },
-  { id: "dark", label: "Escuro" },
-  { id: "light", label: "Claro" },
-];
+const THEMES: Theme[] = ["system", "dark", "light"];
+
+/** Ícone da moeda escolhida (as que não têm símbolo próprio ficam com moedas) */
+const CURRENCY_ICONS: Record<string, Icon> = {
+  EUR: CurrencyEur,
+  USD: CurrencyDollar,
+  GBP: CurrencyGbp,
+  JPY: CurrencyJpy,
+  CNY: CurrencyCny,
+  INR: CurrencyInr,
+  KRW: CurrencyKrw,
+  RUB: CurrencyRub,
+};
 
 function Row({ icon, color, label, value, onClick, children }: { icon: Icon; color: string; label: string; value?: string; onClick?: () => void; children?: ReactNode }) {
   const inner = (
@@ -44,12 +63,12 @@ function Row({ icon, color, label, value, onClick, children }: { icon: Icon; col
       <SettingIcon icon={icon} color={color} />
       <span className="min-w-0 flex-1 text-[17px]">{label}</span>
       {children}
-      {value && <span className="text-[17px] text-ink-3">{value}</span>}
-      {onClick && <CaretRight size={14} weight="bold" className="shrink-0 text-ink-4" />}
+      {value && <span className="max-w-[45%] truncate text-[17px] text-ink-3">{value}</span>}
+      {onClick && <Chevron />}
     </>
   );
   const cls =
-    "relative flex w-full items-center gap-3 px-4 py-2.5 text-left after:absolute after:bottom-0 after:left-[58px] after:right-0 after:h-px after:bg-sep last:after:hidden";
+    "relative flex w-full items-center gap-3 px-4 py-2.5 text-start after:absolute after:bottom-0 after:start-[58px] after:end-0 after:h-px after:bg-sep last:after:hidden";
   return onClick ? (
     <button onClick={onClick} className={`${cls} active:bg-s2`}>
       {inner}
@@ -68,68 +87,72 @@ function Group({ title, children }: { title?: string; children: ReactNode }) {
   );
 }
 
-const SOON = "Em breve";
-
-export default function Settings({ settings, onBack, onCurrency, onBackup, onClearData }: Props) {
-  const currency = CURRENCIES.find((c) => c.code === settings.currency);
+export default function Settings({ settings, onBack, onName, onLanguage, onCurrency, onBackup, onClearData, onHelp }: Props) {
+  const language = LANGUAGES.find((l) => l.code === settings.language);
+  const soon = t("common.soon");
 
   return (
     <>
-      <LargeTitle
-        title="Definições"
-        leading={
-          <BackButton onClick={onBack} />
-        }
-      />
+      <LargeTitle title={t("settings.title")} leading={<BackButton onClick={onBack} />} />
 
-      <Group title="Aparência">
+      <Group title={t("settings.appearance")}>
         <div className="px-4 py-3">
           <div className="mb-3 flex items-center gap-3">
             <SettingIcon icon={Moon} color="#5e5ce6" />
-            <span className="text-[17px]">Tema</span>
+            <span className="text-[17px]">{t("settings.theme")}</span>
           </div>
           <div className="relative grid grid-cols-3 rounded-[10px] bg-fill p-[2px]">
-            {THEMES.map((t) => (
-              <button key={t.id} onClick={() => updateSettings({ theme: t.id })} className="relative h-8 text-[14px] font-medium">
-                {settings.theme === t.id && (
+            {THEMES.map((id) => (
+              <button key={id} onClick={() => updateSettings({ theme: id })} className="relative h-8 text-[14px] font-medium">
+                {settings.theme === id && (
                   <motion.span
                     layoutId="theme-selected"
                     className="absolute inset-0 rounded-[8px] bg-s3 shadow-[0_3px_8px_rgba(0,0,0,0.12)]"
                     transition={{ type: "spring", stiffness: 500, damping: 38 }}
                   />
                 )}
-                <span className="relative">{t.label}</span>
+                <span className="relative">{t(`settings.${id}`)}</span>
               </button>
             ))}
           </div>
         </div>
       </Group>
 
-      <Group title="Geral">
-        <Row icon={CurrencyEur} color="#30d158" label="Moeda" value={currency?.code ?? settings.currency} onClick={onCurrency} />
-        <Row icon={Bell} color="#ff453a" label="Notificações" value={SOON} />
-        <Row icon={Translate} color="#0a84ff" label="Idioma" value={SOON} />
+      <Group title={t("settings.general")}>
+        <Row icon={User} color="#ac8e68" label={t("settings.name")} value={settings.name?.trim() || t("settings.notSet")} onClick={onName} />
+        <Row icon={Translate} color="#0a84ff" label={t("settings.language")} value={language?.native} onClick={onLanguage} />
+        <Row
+          icon={CURRENCY_ICONS[settings.currency] ?? Coins}
+          color="#30d158"
+          label={t("settings.currency")}
+          value={settings.currency}
+          onClick={onCurrency}
+        />
+        <Row icon={Bell} color="#ff453a" label={t("settings.notifications")} value={soon} />
       </Group>
 
-      <Group title="Dados">
-        <Row icon={CloudArrowUp} color="#64d2ff" label="Cópia de segurança" value="Diária · 4h" onClick={onBackup} />
-        <Row icon={Trash} color="#8e8e93" label="Apagar dados" onClick={onClearData} />
+      <Group title={t("settings.data")}>
+        <Row icon={CloudArrowUp} color="#64d2ff" label={t("settings.backup")} onClick={onBackup} />
+        <Row icon={Trash} color="#8e8e93" label={t("settings.deleteData")} onClick={onClearData} />
       </Group>
 
-      <Group title="Suporte">
-        <Row icon={Question} color="#bf5af2" label="Ajuda e FAQ" value={SOON} />
-        <Row icon={ChatCircleText} color="#ff9f0a" label="Enviar feedback" value={SOON} />
-        <Row icon={Star} color="#ffd60a" label="Avaliar a app" value={SOON} />
-        <Row icon={Heart} color="#ff375f" label="Mostrar apoio" value={SOON} />
+      <Group title={t("settings.support")}>
+        <Row icon={Question} color="#bf5af2" label={t("settings.help")} onClick={onHelp} />
+        <Row icon={ChatCircleText} color="#ff9f0a" label={t("settings.feedback")} value={soon} />
+        <Row icon={Star} color="#ffd60a" label={t("settings.rate")} value={soon} />
+        <Row icon={Heart} color="#ff375f" label={t("settings.tip")} value={soon} />
       </Group>
 
-      <Group title="Sobre">
-        <Row icon={Info} color="#8e8e93" label="Versão" value="0.1.0" />
+      <Group title={t("settings.about")}>
+        <Row icon={Info} color="#8e8e93" label={t("settings.version")} value="0.1.0" />
       </Group>
 
-
-      <p className="mt-6 text-center text-[13px] text-ink-3">
-        centflow · know where every cent goes
+      {/* a frase da marca fica sempre em inglês, na letra elegante */}
+      <p dir="ltr" className="mt-7 flex items-baseline justify-center gap-1.5 text-center">
+        <span className="text-[13px] font-semibold text-ink-3">centflow ·</span>
+        <span lang="en" className="elegant text-[18px] text-ink-2">
+          know where every cent goes
+        </span>
       </p>
     </>
   );

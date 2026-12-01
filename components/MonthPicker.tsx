@@ -3,8 +3,10 @@
 import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import { useState } from "react";
+import { noFlash } from "@/components/motion";
 import Sheet from "@/components/Sheet";
-import { MONTHS, monthKey } from "@/lib/dates";
+import { monthKey, monthShort, yearLabel } from "@/lib/dates";
+import { isRTL, t } from "@/lib/i18n";
 
 type Props = {
   value: string;
@@ -19,27 +21,37 @@ export default function MonthPicker({ value, today, onSelect, onClose }: Props) 
   const current = monthKey(today);
 
   return (
-    <Sheet label="Escolher mês" onClose={onClose}>
+    <Sheet label={t("month.pick")} onClose={onClose}>
       <div className="px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
         <div className="mb-4 flex items-center justify-between">
-          <button aria-label="Ano anterior" onClick={() => setYear((y) => y - 1)} className="press grid h-10 w-10 place-items-center rounded-full bg-fill text-accent">
-            <CaretLeft size={18} weight="bold" />
+          <button
+            aria-label={t("month.previousYear")}
+            onClick={() => setYear((y) => y - 1)}
+            className="press grid h-10 w-10 place-items-center rounded-full bg-fill text-accent"
+          >
+            <CaretLeft size={18} weight="bold" mirrored={isRTL()} />
           </button>
           <motion.span
             key={year}
+            {...noFlash}
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             className="tnum text-[20px] font-semibold"
           >
-            {year}
+            {yearLabel(`${year}-01`)}
           </motion.span>
-          <button aria-label="Ano seguinte" disabled={year >= Number(current.slice(0, 4))} onClick={() => setYear((y) => y + 1)} className="press grid h-10 w-10 place-items-center rounded-full bg-fill text-accent disabled:opacity-30">
-            <CaretRight size={18} weight="bold" />
+          <button
+            aria-label={t("month.nextYear")}
+            disabled={year >= Number(current.slice(0, 4))}
+            onClick={() => setYear((y) => y + 1)}
+            className="press grid h-10 w-10 place-items-center rounded-full bg-fill text-accent disabled:opacity-30"
+          >
+            <CaretRight size={18} weight="bold" mirrored={isRTL()} />
           </button>
         </div>
 
         <div className="grid grid-cols-3 gap-2">
-          {MONTHS.map((name, i) => {
+          {Array.from({ length: 12 }, (_, i) => {
             const key = `${year}-${String(i + 1).padStart(2, "0")}`;
             const selected = key === value;
             // não se escolhe um mês que ainda não aconteceu
@@ -61,12 +73,8 @@ export default function MonthPicker({ value, today, onSelect, onClose }: Props) 
                     transition={{ type: "spring", stiffness: 420, damping: 34 }}
                   />
                 )}
-                <span
-                  className={`relative ${
-                    selected ? "text-on-accent" : key === current ? "text-accent" : ""
-                  }`}
-                >
-                  {name.slice(0, 3)}
+                <span className={`relative ${selected ? "text-on-accent" : key === current ? "text-accent" : ""}`}>
+                  {monthShort(key)}
                 </span>
               </button>
             );
@@ -80,7 +88,7 @@ export default function MonthPicker({ value, today, onSelect, onClose }: Props) 
           }}
           className="press mt-4 h-[52px] w-full rounded-full bg-fill text-[17px] font-semibold text-accent"
         >
-          Este mês
+          {t("month.thisMonth")}
         </button>
       </div>
     </Sheet>

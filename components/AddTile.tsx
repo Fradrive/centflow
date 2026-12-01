@@ -3,6 +3,7 @@
 import { Plus } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRef, useState } from "react";
+import { noFlash } from "@/components/motion";
 
 type Props = {
   label: string;
@@ -14,6 +15,7 @@ type Props = {
 };
 
 const fade = {
+  ...noFlash,
   initial: { opacity: 0, scale: 0.97 },
   animate: { opacity: 1, scale: 1 },
   exit: { opacity: 0, scale: 0.97 },
@@ -74,7 +76,7 @@ export default function AddTile({ label, active, onOpen, ...field }: Props) {
           key="button"
           {...fade}
           onClick={onOpen}
-          className="press flex min-h-[64px] w-full items-center gap-2 rounded-[20px] border border-s2 px-4 text-left text-[15px] font-medium text-accent active:bg-s1"
+          className="press flex min-h-[64px] w-full items-center gap-2 rounded-[20px] border border-s2 px-4 text-start text-[15px] font-medium text-accent active:bg-s1"
         >
           <Plus size={18} weight="bold" />
           {label}

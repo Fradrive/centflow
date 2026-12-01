@@ -1,7 +1,7 @@
 "use client";
 
 import { animate } from "motion/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatMoney } from "@/lib/money";
 
 type Props = {
@@ -9,17 +9,20 @@ type Props = {
   className?: string;
 };
 
-/** Valor em euros que conta até ao número novo sempre que muda */
+/** Valor que conta até ao número novo sempre que muda (e se refaz ao mudar de idioma ou moeda) */
 export default function AnimatedMoney({ cents, className }: Props) {
   const ref = useRef<HTMLSpanElement>(null);
   const shown = useRef(0);
+  // o texto é escrito no efeito; o React nunca o reescreve (senão voltava a 0)
+  const [initial] = useState(() => formatMoney(0));
+  const label = formatMoney(cents);
 
   useEffect(() => {
     const node = ref.current;
     if (!node) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (shown.current === cents || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       shown.current = cents;
-      node.textContent = formatMoney(cents);
+      node.textContent = label;
       return;
     }
     const controls = animate(shown.current, cents, {
@@ -29,13 +32,16 @@ export default function AnimatedMoney({ cents, className }: Props) {
         shown.current = v;
         node.textContent = formatMoney(Math.round(v));
       },
+      onComplete: () => {
+        node.textContent = formatMoney(cents);
+      },
     });
     return () => controls.stop();
-  }, [cents]);
+  }, [cents, label]);
 
   return (
-    <span ref={ref} aria-label={formatMoney(cents)} className={className}>
-      {formatMoney(0)}
+    <span ref={ref} aria-label={label} className={className}>
+      {initial}
     </span>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type ReactNode } from "react";
+import { t } from "@/lib/i18n";
 
 const GAP = 12;
 
@@ -22,8 +23,16 @@ export default function Carousel({ slides }: { slides: Slide[] }) {
   function onScroll() {
     const el = track.current;
     if (!el) return;
-    const i = Math.round(el.scrollLeft / stride());
+    // em árabe o scroll horizontal anda para valores negativos
+    const i = Math.round(Math.abs(el.scrollLeft) / stride());
     setIndex(Math.min(Math.max(i, 0), slides.length - 1));
+  }
+
+  function show(i: number) {
+    const el = track.current;
+    if (!el) return;
+    const sign = getComputedStyle(el).direction === "rtl" ? -1 : 1;
+    el.scrollTo({ left: sign * i * stride(), behavior: "smooth" });
   }
 
   return (
@@ -35,7 +44,7 @@ export default function Carousel({ slides }: { slides: Slide[] }) {
       >
         {slides.map((slide, i) => (
           <section
-            key={slide.label}
+            key={i}
             aria-label={slide.label}
             className="h-[256px] w-[calc(100%-1.75rem)] shrink-0 snap-start snap-always"
           >
@@ -46,12 +55,10 @@ export default function Carousel({ slides }: { slides: Slide[] }) {
       <div className="mt-2.5 flex justify-center gap-1">
         {slides.map((slide, i) => (
           <button
-            key={slide.label}
-            aria-label={`Ver ${slide.label}`}
+            key={i}
+            aria-label={t("chart.show", { label: slide.label })}
             aria-current={i === index}
-            onClick={() =>
-              track.current?.scrollTo({ left: i * stride(), behavior: "smooth" })
-            }
+            onClick={() => show(i)}
             className="grid h-5 place-items-center px-0.5"
           >
             <span

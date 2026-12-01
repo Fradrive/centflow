@@ -1,10 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Instrument_Serif } from "next/font/google";
 import ServiceWorker from "@/components/ServiceWorker";
 import "./globals.css";
 
 // No iPhone usa-se a letra do sistema (SF Pro); a Inter é só a alternativa noutros sistemas
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
+
+// Letra elegante da frase da marca e da saudação
+const elegant = Instrument_Serif({
+  variable: "--font-elegant",
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+});
 
 export const metadata: Metadata = {
   title: "Centflow",
@@ -25,9 +33,10 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+// A língua por omissão é o inglês; a app troca lang/dir quando o idioma escolhido é outro
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-PT" className={`${inter.variable} h-full`}>
+    <html lang="en-GB" dir="ltr" className={`${inter.variable} ${elegant.variable} h-full`}>
       <body className="min-h-full font-sans">
         {children}
         <ServiceWorker />

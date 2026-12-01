@@ -12,6 +12,8 @@ export type Category = {
   icon?: string;
   /** Lugar antigo na paleta; só serve para migrar dados de versões anteriores */
   hue?: number;
+  /** Categoria inicial: o nome acompanha o idioma enquanto não for mudado */
+  seed?: string;
 };
 
 /** Grupo dentro de uma categoria (ex.: Carro dentro de Transportes) */
@@ -19,6 +21,7 @@ export type Subcategory = {
   id: string;
   name: string;
   categoryId: string;
+  seed?: string;
 };
 
 /** Sem subcategoryId, o item fica diretamente na categoria */
@@ -27,6 +30,7 @@ export type Item = {
   name: string;
   categoryId: string;
   subcategoryId?: string;
+  seed?: string;
 };
 
 /** amount em cêntimos (inteiro); date no formato YYYY-MM-DD (hora local) */
@@ -54,6 +58,12 @@ export type Theme = "system" | "dark" | "light";
 export type Settings = {
   currency: string;
   theme: Theme;
+  /** Código de lib/i18n.ts (ex.: "en-US", "pt-PT") */
+  language: string;
+  /** Para a saudação no Início */
+  name?: string;
+  /** Já viu a apresentação inicial */
+  onboarded?: boolean;
 };
 
 export type State = {

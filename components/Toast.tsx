@@ -3,6 +3,8 @@
 import { CheckCircle } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect } from "react";
+import { noFlash } from "@/components/motion";
+import { t } from "@/lib/i18n";
 
 export type ToastData = {
   key: string;
@@ -29,24 +31,25 @@ export default function Toast({ toast, onDone }: Props) {
         {toast && (
           <motion.div
             key={toast.key}
+            {...noFlash}
             role="status"
             initial={{ opacity: 0, y: 16, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, transition: { duration: 0.4, ease: "easeOut" } }}
             transition={{ type: "spring", stiffness: 420, damping: 32 }}
-            className="pointer-events-auto flex items-center gap-2.5 rounded-full bg-[var(--toast)] py-2 pl-3 pr-1.5 shadow-[0_8px_30px_rgba(0,0,0,0.45)] backdrop-blur-xl"
+            className="pointer-events-auto flex max-w-full items-center gap-2.5 rounded-full bg-[var(--toast)] py-2 ps-3 pe-1.5 shadow-[0_8px_30px_rgba(0,0,0,0.45)] backdrop-blur-xl"
           >
             <CheckCircle size={20} weight="fill" className="text-accent" />
-            <span className="text-[15px]">{toast.text}</span>
+            <span className="min-w-0 truncate text-[15px]">{toast.text}</span>
             {toast.undo && (
               <button
                 onClick={() => {
                   toast.undo?.();
                   onDone();
                 }}
-                className="rounded-full px-3 py-1 text-[15px] font-semibold text-accent active:bg-white/10"
+                className="shrink-0 rounded-full px-3 py-1 text-[15px] font-semibold text-accent active:bg-white/10"
               >
-                Desfazer
+                {t("toast.undo")}
               </button>
             )}
           </motion.div>

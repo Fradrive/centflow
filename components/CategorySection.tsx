@@ -8,6 +8,7 @@ import CategoryGlyph from "@/components/CategoryGlyph";
 import type { ManageTarget } from "@/components/ManageSheet";
 import { collapse, pop } from "@/components/motion";
 import { useReady } from "@/components/useReady";
+import { t } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
 import { addItem, addSubcategory } from "@/lib/store";
 import type { Category, Item, Subcategory } from "@/lib/types";
@@ -42,7 +43,7 @@ function Tile({
   return (
     <button
       onClick={onPress}
-      className={`press relative h-full min-h-[64px] w-full rounded-[20px] bg-s1 px-4 py-3 text-left active:bg-s2 ${
+      className={`press relative h-full min-h-[64px] w-full rounded-[20px] bg-s1 px-4 py-3 text-start active:bg-s2 ${
         editing ? "jiggle" : ""
       }`}
     >
@@ -59,7 +60,7 @@ function Tile({
         </span>
       </span>
       {editing && (
-        <span className="absolute -right-1 -top-1 grid h-[22px] w-[22px] place-items-center rounded-full bg-s3 text-ink shadow-[0_2px_6px_rgba(0,0,0,0.4)]">
+        <span className="absolute -end-1 -top-1 grid h-[22px] w-[22px] place-items-center rounded-full bg-s3 text-ink shadow-[0_2px_6px_rgba(0,0,0,0.4)]">
           <PencilSimple size={12} weight="bold" />
         </span>
       )}
@@ -119,8 +120,8 @@ export function BudgetMeter({
           <Warning size={14} weight="fill" style={{ color }} />
         )}
         {level === "over"
-          ? `Excedido em ${formatMoney(spent - budget)}`
-          : `Restam ${formatMoney(budget - spent)} de ${formatMoney(budget)}`}
+          ? t("budget.over", { amount: formatMoney(spent - budget) })
+          : t("budget.left", { left: formatMoney(budget - spent), total: formatMoney(budget) })}
       </p>
     </div>
   );
@@ -168,7 +169,7 @@ export default function CategorySection(props: Props) {
         </h2>
         {editing ? (
           <EditButton
-            label={`Editar ${cat.name}`}
+            label={t("section.edit", { name: cat.name })}
             onClick={() => onManage({ kind: "category", id: cat.id })}
           />
         ) : (
@@ -185,9 +186,7 @@ export default function CategorySection(props: Props) {
       ) : null}
 
       {!editing && items.length === 0 && (
-        <p className="px-1 text-[14px] text-ink-4">
-          Sem itens. Toca em Editar para adicionar.
-        </p>
+        <p className="px-1 text-[14px] text-ink-4">{t("section.noItems")}</p>
       )}
 
       {(direct.length > 0 || editing) && (
@@ -196,8 +195,8 @@ export default function CategorySection(props: Props) {
           {editing && (
             <AddTile
               {...slot(`item:${cat.id}`)}
-              label="Item"
-              placeholder="Nome"
+              label={t("section.item")}
+              placeholder={t("common.name")}
               onSubmit={(name) => addItem(cat.id, name)}
             />
           )}
@@ -221,7 +220,7 @@ export default function CategorySection(props: Props) {
                 </h3>
                 {editing ? (
                   <EditButton
-                    label={`Editar ${sub.name}`}
+                    label={t("section.edit", { name: sub.name })}
                     onClick={() =>
                       onManage({ kind: "subcategory", id: sub.id })
                     }
@@ -239,8 +238,8 @@ export default function CategorySection(props: Props) {
                 {editing && (
                   <AddTile
                     {...slot(`item:${cat.id}:${sub.id}`)}
-                    label="Item"
-                    placeholder="Nome"
+                    label={t("section.item")}
+                    placeholder={t("common.name")}
                     onSubmit={(name) => addItem(cat.id, name, sub.id)}
                   />
                 )}
@@ -254,8 +253,8 @@ export default function CategorySection(props: Props) {
         <div className="mt-2 grid grid-cols-2 gap-2">
           <AddTile
             {...slot(`sub:${cat.id}`)}
-            label="Subcategoria"
-            placeholder="Subcategoria"
+            label={t("section.subcategory")}
+            placeholder={t("section.subcategory")}
             onSubmit={(name) => addSubcategory(cat.id, name)}
           />
         </div>

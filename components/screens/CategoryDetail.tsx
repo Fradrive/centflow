@@ -1,16 +1,16 @@
 "use client";
 
-import { CaretRight } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import AnimatedMoney from "@/components/AnimatedMoney";
 import CategoryGlyph from "@/components/CategoryGlyph";
-import { BackButton, EditToggle } from "@/components/NavButtons";
+import { BackButton, Chevron, EditToggle } from "@/components/NavButtons";
 import CategorySection, { BudgetMeter } from "@/components/CategorySection";
 import LargeTitle from "@/components/LargeTitle";
 import { collapse } from "@/components/motion";
 import type { ManageTarget } from "@/components/ManageSheet";
 import { monthKey, monthName, shortDate } from "@/lib/dates";
+import { t } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
 import { SUBSCRIPTIONS_ID } from "@/lib/seed";
 import { sumBy } from "@/lib/stats";
@@ -79,7 +79,7 @@ export default function CategoryDetail(props: Props) {
           <CategoryGlyph category={category} size={44} />
           <div>
             <p className="text-[13px] text-ink-3">
-              Gasto em {monthName(month)}
+              {t("category.spentIn", { month: monthName(month) })}
             </p>
             <AnimatedMoney
               cents={total}
@@ -115,14 +115,14 @@ export default function CategoryDetail(props: Props) {
       {categoryId === SUBSCRIPTIONS_ID && (
         <section className="fade-up mt-8">
           <div className="mb-2 flex items-baseline justify-between px-1">
-            <h2 className="text-[20px] font-bold">Subscrições</h2>
+            <h2 className="text-[20px] font-bold">{t("category.subscriptions")}</h2>
             <span className="tnum text-[15px] text-ink-3">
-              {formatMoney(subscriptions.reduce((s, r) => s + r.amount, 0))}/mês
+              {t("category.perMonth", { amount: formatMoney(subscriptions.reduce((s, r) => s + r.amount, 0)) })}
             </span>
           </div>
           {subscriptions.length === 0 ? (
             <p className="rounded-[20px] bg-s1 px-4 py-5 text-center text-[15px] text-ink-3">
-              Ao registar uma despesa, liga «Subscrição mensal».
+              {t("category.noSubscriptions")}
             </p>
           ) : (
             <ul className="overflow-hidden rounded-[20px] bg-s1">
@@ -133,11 +133,11 @@ export default function CategoryDetail(props: Props) {
                     <motion.li
                       key={r.id}
                       {...collapse}
-                      className="relative overflow-hidden after:absolute after:bottom-0 after:left-[62px] after:right-0 after:h-px after:bg-sep last:after:hidden"
+                      className="relative overflow-hidden after:absolute after:bottom-0 after:start-[62px] after:end-0 after:h-px after:bg-sep last:after:hidden"
                     >
                       <button
                         onClick={() => onSubscription(r.id)}
-                        className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors active:bg-s2"
+                        className="flex w-full items-center gap-3 px-4 py-3 text-start transition-colors active:bg-s2"
                       >
                         <CategoryGlyph
                           category={item && catById.get(item.categoryId)}
@@ -145,20 +145,16 @@ export default function CategoryDetail(props: Props) {
                         />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-[16px]">
-                            {item?.name ?? "Item apagado"}
+                            {item?.name ?? t("common.deletedItem")}
                           </span>
                           <span className="block truncate text-[13px] text-ink-3">
-                            Dia {r.day} · próxima a {shortDate(r.next)}
+                            {t("category.subscriptionDetail", { day: r.day, date: shortDate(r.next) })}
                           </span>
                         </span>
                         <span className="tnum shrink-0 text-[16px]">
                           {formatMoney(r.amount)}
                         </span>
-                        <CaretRight
-                          size={14}
-                          weight="bold"
-                          className="shrink-0 text-ink-4"
-                        />
+                        <Chevron />
                       </button>
                     </motion.li>
                   );

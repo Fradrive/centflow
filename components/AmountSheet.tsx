@@ -4,8 +4,10 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import CategoryGlyph from "@/components/CategoryGlyph";
 import { AmountPanel, useAmount } from "@/components/Keypad";
+import { fade } from "@/components/motion";
 import Sheet from "@/components/Sheet";
 import { dayOfMonth, isLastDayOfMonth } from "@/lib/dates";
+import { t } from "@/lib/i18n";
 import { formatMoney } from "@/lib/money";
 import type { Category } from "@/lib/types";
 
@@ -27,13 +29,6 @@ type Props = {
   onClose: () => void;
 };
 
-const fade = {
-  initial: { opacity: 0, y: 6 },
-  animate: { opacity: 1, y: 0 },
-  exit: { opacity: 0, y: -6 },
-  transition: { duration: 0.18 },
-};
-
 /** Editar um registo ou uma subscrição: valor, data e apagar */
 export default function AmountSheet(p: Props) {
   const amount = useAmount(p.initialText);
@@ -43,9 +38,7 @@ export default function AmountSheet(p: Props) {
   const keepAnchor =
     p.anchorDay !== undefined && isLastDayOfMonth(date) && p.anchorDay > dayOfMonth(date);
   const day = keepAnchor && p.anchorDay !== undefined ? p.anchorDay : dayOfMonth(date);
-  const note = recurring
-    ? `Repete ao dia ${day}${day >= 29 ? " ou no último dia do mês" : ""}`
-    : p.note;
+  const note = recurring ? t(day >= 29 ? "amount.repeatsOnLast" : "amount.repeatsOn", { day }) : p.note;
 
   return (
     <Sheet label={p.title} onClose={p.onClose}>
@@ -64,7 +57,7 @@ export default function AmountSheet(p: Props) {
           today={p.today}
           date={date}
           onDate={setDate}
-          datePrefix={recurring ? "Próxima" : undefined}
+          nextDate={recurring}
           minDate={recurring ? p.today : undefined}
           maxDate={recurring ? undefined : p.today}
           note={note}
@@ -73,28 +66,28 @@ export default function AmountSheet(p: Props) {
         <div className="mt-4">
           <AnimatePresence mode="wait" initial={false}>
             {confirming ? (
-              <motion.div key="confirm" {...fade}>
+              <motion.div key="confirm" {...fade(6)}>
                 <p className="mb-3 text-center text-[14px] text-ink-2">{p.deleteWarning}</p>
                 <div className="flex gap-2">
                   <button onClick={() => setConfirming(false)} className="press h-[52px] flex-1 rounded-full bg-s2 text-[17px] font-medium">
-                    Cancelar
+                    {t("common.cancel")}
                   </button>
                   <button onClick={p.onDelete} className="press h-[52px] flex-1 rounded-full bg-crit text-[17px] font-semibold text-white">
-                    Apagar
+                    {t("common.delete")}
                   </button>
                 </div>
               </motion.div>
             ) : (
-              <motion.div key="main" {...fade} className="flex gap-2">
+              <motion.div key="main" {...fade(6)} className="flex gap-2">
                 <button onClick={() => setConfirming(true)} className="press h-[52px] rounded-full bg-s2 px-5 text-[17px] font-medium text-danger">
-                  Apagar
+                  {t("common.delete")}
                 </button>
                 <button
                   disabled={amount.cents <= 0}
                   onClick={() => p.onSave({ amount: amount.cents, date })}
                   className="press h-[52px] flex-1 rounded-full bg-accent text-[17px] font-semibold text-on-accent disabled:opacity-35"
                 >
-                  {amount.cents > 0 ? `Guardar ${formatMoney(amount.cents)}` : "Guardar"}
+                  {amount.cents > 0 ? t("common.saveAmount", { amount: formatMoney(amount.cents) }) : t("common.save")}
                 </button>
               </motion.div>
             )}

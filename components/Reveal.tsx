@@ -2,11 +2,13 @@
 
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
+import { noFlash } from "@/components/motion";
 
 /** Bloco que entra com um deslize suave quando aparece no ecrã ao fazer scroll */
 export default function Reveal({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <motion.section
+      {...noFlash}
       className={className}
       initial={{ opacity: 0, y: 18 }}
       whileInView={{ opacity: 1, y: 0 }}
