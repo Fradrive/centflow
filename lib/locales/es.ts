@@ -1,7 +1,7 @@
-import type { Dict } from "../i18n";
+import type { Dict, Translations } from "../i18n";
 
 /** Español (España) */
-const es: Dict = {
+const es: Translations = {
   "common.cancel": "Cancelar",
   "common.delete": "Eliminar",
   "common.save": "Guardar",

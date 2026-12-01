@@ -48,12 +48,12 @@ export default function Splash({ onReveal, onDone }: Props) {
       transition={{ duration: 0.6, ease, delay: 0.05 }}
       aria-hidden
     >
-      <div dir="ltr" className="flex flex-col items-center gap-4">
+      <div dir="ltr" className="flex flex-col items-center gap-4 [--logo-1:#4af7df] [--logo-2:#14e0c2] [--logo-3:#009c86] [--logo-glow:initial]">
         {/* o círculo desenha-se, depois o ¢ e os seus dois traços */}
         <motion.svg
           {...noFlash}
           viewBox="0 0 100 100"
-          className="h-[84px] w-[84px]"
+          className="h-[84px] w-[84px] overflow-visible"
           initial={{ scale: 0.8, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 1.6, opacity: 0, filter: "blur(10px)" }}

@@ -15,6 +15,8 @@ export type Plural = Partial<Record<Intl.LDMLPluralRule, string>> & { other: str
 export type Entry = string | Plural;
 export type Key = keyof typeof en;
 export type Dict = Record<Key, Entry>;
+/** Tradução que pode não ter as chaves mais recentes (essas ficam em inglês) */
+export type Translations = Partial<Dict>;
 
 type Language = {
   code: string;
@@ -22,8 +24,8 @@ type Language = {
   intl: string;
   /** Nome na própria língua, como na lista de idiomas do iPhone */
   native: string;
-  dict: Dict;
-  variant?: Partial<Dict>;
+  dict: Translations;
+  variant?: Translations;
   rtl?: boolean;
 };
 

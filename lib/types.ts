@@ -64,6 +64,8 @@ export type Settings = {
   name?: string;
   /** Já viu a apresentação inicial */
   onboarded?: boolean;
+  /** Sons dos botões principais (ligados por omissão) */
+  sounds?: boolean;
 };
 
 export type State = {

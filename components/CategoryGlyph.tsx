@@ -21,8 +21,9 @@ export default function CategoryGlyph({ category, size = 28, surface = "transpar
         width: size,
         height: size,
         borderRadius: size * 0.3,
-        background: `color-mix(in srgb, ${hex} 20%, ${surface})`,
-        color: `color-mix(in oklab, ${hex}, black var(--glyph-dim))`,
+        // escuro: fundo suave e símbolo na cor; claro: fundo na cor e símbolo branco (--icon-*)
+        background: `color-mix(in srgb, ${hex} var(--icon-fill, 20%), ${surface})`,
+        color: `color-mix(in oklab, ${hex}, white var(--icon-glyph, 0%))`,
       }}
     >
       {createElement(iconFor(category?.icon), {

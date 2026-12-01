@@ -7,6 +7,7 @@ import CategoryGlyph from "@/components/CategoryGlyph";
 import { CATEGORY_ICONS } from "@/components/icons";
 import { fade, noFlash } from "@/components/motion";
 import Sheet from "@/components/Sheet";
+import { playSound } from "@/lib/feedback";
 import { list, t, tn, type Key } from "@/lib/i18n";
 import { amountToField, currencySymbol, parseAmount } from "@/lib/money";
 import { COLORS, LIGHT_COLORS } from "@/lib/palette";
@@ -92,6 +93,7 @@ export default function ManageSheet({ target, onClose }: Props) {
   }
 
   function remove() {
+    playSound("delete");
     if (target.kind === "category") deleteCategory(target.id);
     else if (target.kind === "subcategory") deleteSubcategory(target.id);
     else deleteItem(target.id);

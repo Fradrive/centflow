@@ -13,6 +13,8 @@ type Props = {
   /** O ecrã de abertura já saiu: o conteúdo pode entrar */
   ready: boolean;
   onLanguage: () => void;
+  /** Acabou: a seguir vem o tutorial dos blocos do Início */
+  onFinish: () => void;
 };
 
 const FEATURES: { icon: Icon; title: "onboarding.addTitle" | "onboarding.monthTitle" | "onboarding.privateTitle"; text: "onboarding.addText" | "onboarding.monthText" | "onboarding.privateText" }[] = [
@@ -31,7 +33,7 @@ const stepVariants = {
 };
 
 /** Primeira abertura: o que a app faz e o nome para a saudação (só aparece uma vez) */
-export default function Onboarding({ ready, onLanguage }: Props) {
+export default function Onboarding({ ready, onLanguage, onFinish }: Props) {
   const [step, setStep] = useState<"welcome" | "name">("welcome");
   const [name, setName] = useState("");
   const current = LANGUAGES.find((l) => l.code === language());
@@ -40,6 +42,7 @@ export default function Onboarding({ ready, onLanguage }: Props) {
   function finish(withName: boolean) {
     const trimmed = name.trim();
     updateSettings({ onboarded: true, ...(withName && trimmed ? { name: trimmed } : {}) });
+    onFinish();
   }
 
   return (
@@ -79,7 +82,7 @@ export default function Onboarding({ ready, onLanguage }: Props) {
               </div>
 
               <div className="mt-10 flex flex-col items-center text-center">
-                <svg viewBox="0 0 100 100" className="h-[72px] w-[72px]" aria-hidden>
+                <svg viewBox="0 0 100 100" className="h-[72px] w-[72px] overflow-visible" aria-hidden>
                   <LogoMark draw delay={0.05} />
                 </svg>
                 <h1 className="fade-up mt-6 text-[32px] font-bold leading-tight tracking-[-0.01em]" style={stagger(1)}>

@@ -2,6 +2,7 @@
 
 import {
   Bell,
+  SpeakerHigh,
   ChatCircleText,
   CloudArrowUp,
   Coins,
@@ -26,8 +27,11 @@ import {
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import LargeTitle from "@/components/LargeTitle";
+import { Signoff } from "@/components/Logo";
 import { BackButton, Chevron } from "@/components/NavButtons";
+import Switch from "@/components/Switch";
 import SettingIcon from "@/components/TintIcon";
+import { playSound } from "@/lib/feedback";
 import { LANGUAGES, t } from "@/lib/i18n";
 import { updateSettings } from "@/lib/store";
 import type { Settings as SettingsData, Theme } from "@/lib/types";
@@ -70,7 +74,13 @@ function Row({ icon, color, label, value, onClick, children }: { icon: Icon; col
   const cls =
     "relative flex w-full items-center gap-3 px-4 py-2.5 text-start after:absolute after:bottom-0 after:start-[58px] after:end-0 after:h-px after:bg-sep last:after:hidden";
   return onClick ? (
-    <button onClick={onClick} className={`${cls} active:bg-s2`}>
+    <button
+      onClick={() => {
+        playSound("tap");
+        onClick();
+      }}
+      className={`${cls} active:bg-s2`}
+    >
       {inner}
     </button>
   ) : (
@@ -103,7 +113,14 @@ export default function Settings({ settings, onBack, onName, onLanguage, onCurre
           </div>
           <div className="relative grid grid-cols-3 rounded-[10px] bg-fill p-[2px]">
             {THEMES.map((id) => (
-              <button key={id} onClick={() => updateSettings({ theme: id })} className="relative h-8 text-[14px] font-medium">
+              <button
+                key={id}
+                onClick={() => {
+                  playSound("tap");
+                  updateSettings({ theme: id });
+                }}
+                className="relative h-8 text-[14px] font-medium"
+              >
                 {settings.theme === id && (
                   <motion.span
                     layoutId="theme-selected"
@@ -128,6 +145,13 @@ export default function Settings({ settings, onBack, onName, onLanguage, onCurre
           value={settings.currency}
           onClick={onCurrency}
         />
+        <Row icon={SpeakerHigh} color="#ff2d55" label={t("settings.sounds")}>
+          <Switch
+            checked={settings.sounds !== false}
+            onChange={(on) => updateSettings({ sounds: on })}
+            label={t("settings.sounds")}
+          />
+        </Row>
         <Row icon={Bell} color="#ff453a" label={t("settings.notifications")} value={soon} />
       </Group>
 
@@ -147,13 +171,8 @@ export default function Settings({ settings, onBack, onName, onLanguage, onCurre
         <Row icon={Info} color="#8e8e93" label={t("settings.version")} value="0.1.0" />
       </Group>
 
-      {/* a frase da marca fica sempre em inglês, na letra elegante */}
-      <p dir="ltr" className="mt-7 flex items-baseline justify-center gap-1.5 text-center">
-        <span className="text-[13px] font-semibold text-ink-3">centflow ·</span>
-        <span lang="en" className="elegant text-[18px] text-ink-2">
-          know where every cent goes
-        </span>
-      </p>
+      {/* assinatura: o logo desenha-se ao chegar ao fundo; a frase fica sempre em inglês */}
+      <Signoff />
     </>
   );
 }

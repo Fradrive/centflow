@@ -12,6 +12,8 @@ import ManageSheet, { type ManageTarget } from "@/components/ManageSheet";
 import MonthPicker from "@/components/MonthPicker";
 import NameSheet from "@/components/NameSheet";
 import Onboarding from "@/components/Onboarding";
+import Tour from "@/components/Tour";
+import { IntroContext } from "@/components/intro";
 import Page, { FADE_MS, PAGE_MS, scrollPageToTop, type PageRole } from "@/components/Page";
 import TabBar, { type Tab } from "@/components/TabBar";
 import Splash from "@/components/Splash";
@@ -25,6 +27,7 @@ import Home from "@/components/screens/Home";
 import Settings from "@/components/screens/Settings";
 import { msUntilBackupHour, saveDailyBackup } from "@/lib/backup";
 import { dayOfMonth, monthKey, occurrenceAfter, todayISO } from "@/lib/dates";
+import { playSound } from "@/lib/feedback";
 import { isRTL, t } from "@/lib/i18n";
 import { amountToText, formatMoney } from "@/lib/money";
 import {
@@ -82,6 +85,9 @@ export default function App() {
   const [sheet, setSheet] = useState<Sheet>(null);
   const [toast, setToast] = useState<ToastData | null>(null);
   const [phase, setPhase] = useState<"intro" | "reveal" | "done">("intro");
+  const [touring, setTouring] = useState(false);
+  // o resumo vazio mostra um exemplo a partir do passo dele até ao fim do tutorial
+  const [tourDemo, setTourDemo] = useState(false);
   const closeSheet = useCallback(() => setSheet(null), []);
   const hideToast = useCallback(() => setToast(null), []);
   const revealApp = useCallback(() => setPhase("reveal"), []);
@@ -176,6 +182,20 @@ export default function App() {
   });
   useStatusBarTap(() => scrollPageToTop(topKey));
 
+  /** Tutorial dos blocos: volta ao topo do Início e começa quando a transição acabar */
+  function startTour() {
+    if (stack.length || tab !== "home") navigate({ tab: "home", stack: [] }, "fade");
+    scrollPageToTop(tabKey("home"), false);
+    window.setTimeout(() => setTouring(true), 480);
+  }
+
+  function endTour() {
+    setTouring(false);
+    scrollPageToTop(tabKey("home"));
+    // só depois de voltar ao topo, com o resumo já fora do ecrã (senão a página dava um salto)
+    window.setTimeout(() => setTourDemo(false), 700);
+  }
+
   const push = (route: Route) => navigate({ stack: [...stack, route] }, "push");
   const pop = () => navigate({ stack: stack.slice(0, -1) }, "pop");
   const goTab = (next: Tab, fromTop = false) => {
@@ -208,6 +228,7 @@ export default function App() {
       ? addRecurring({ itemId, amount, day, next: occurrenceAfter(today, day) })
       : undefined;
     const entryId = addEntry({ itemId, amount, date, recurringId });
+    playSound("save");
     setSheet(null);
     setToast({
       key: entryId,
@@ -249,6 +270,16 @@ export default function App() {
             monthCount={state.entries.filter((e) => monthKey(e.date) === month).length}
             totalCount={state.entries.length}
             onClose={closeSheet}
+            onReset={() => {
+              setSheet(null);
+              setTouring(false);
+              setTourDemo(false);
+              setToast(null);
+              setStack([]);
+              setTab("home");
+              setMonth(monthKey(todayISO()));
+              scrollPageToTop(tabKey("home"), false);
+            }}
           />
         );
       case "entry": {
@@ -269,10 +300,12 @@ export default function App() {
             deleteWarning={t("amount.deleteEntry")}
             onClose={closeSheet}
             onSave={({ amount, date }) => {
+              playSound("save");
               updateEntry(entry.id, { amount, date });
               setSheet(null);
             }}
             onDelete={() => {
+              playSound("delete");
               deleteEntry(entry.id);
               setSheet(null);
             }}
@@ -297,10 +330,12 @@ export default function App() {
             deleteWarning={t("amount.deleteSubscription")}
             onClose={closeSheet}
             onSave={({ amount, date }) => {
+              playSound("save");
               updateRecurring(rec.id, { amount, next: date });
               setSheet(null);
             }}
             onDelete={() => {
+              playSound("delete");
               deleteRecurring(rec.id);
               setSheet(null);
             }}
@@ -326,7 +361,7 @@ export default function App() {
           />
         );
       case "help":
-        return <Help onBack={pop} />;
+        return <Help onBack={pop} onTour={startTour} />;
       case "categories":
         return (
           <Categories
@@ -365,6 +400,7 @@ export default function App() {
           onSettings={() => push({ kind: "settings" })}
           onAllEntries={() => goTab("entries", true)}
           onCategories={() => push({ kind: "categories" })}
+          tourDemo={tourDemo}
         />
       ),
     },
@@ -394,6 +430,7 @@ export default function App() {
       </AnimatePresence>
       {phase !== "intro" && (
         <>
+          <IntroContext.Provider value={phase === "done"}>
           <main>
             {pages.map(({ key, node }) => (
               <Page key={key} id={key} role={roleOf(key)}>
@@ -401,6 +438,7 @@ export default function App() {
               </Page>
             ))}
           </main>
+          </IntroContext.Provider>
 
           <TabBar tab={tab} onChange={(next) => goTab(next)} onAdd={() => setSheet({ kind: "add" })} />
           <Toast toast={toast} onDone={hideToast} />
@@ -410,9 +448,11 @@ export default function App() {
                 key="onboarding"
                 ready={phase === "done"}
                 onLanguage={() => setSheet({ kind: "language" })}
+                onFinish={startTour}
               />
             )}
           </AnimatePresence>
+          <AnimatePresence>{touring && <Tour key="tour" onDone={endTour} onStep={(target) => target === "summary" && setTourDemo(true)} />}</AnimatePresence>
           <AnimatePresence>{renderSheet()}</AnimatePresence>
         </>
       )}

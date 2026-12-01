@@ -1,7 +1,7 @@
-import type { Dict } from "../i18n";
+import type { Dict, Translations } from "../i18n";
 
 /** Français (France) — espace insécable avant « : », « ? » et « % » */
-const fr: Dict = {
+const fr: Translations = {
   "common.cancel": "Annuler",
   "common.delete": "Supprimer",
   "common.save": "Enregistrer",

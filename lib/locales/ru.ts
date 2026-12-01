@@ -1,7 +1,7 @@
-import type { Dict } from "../i18n";
+import type { Translations } from "../i18n";
 
 /** Русский — месяцы в именительном падеже, поэтому фразы вида «за {month}» */
-const ru: Dict = {
+const ru: Translations = {
   "common.cancel": "Отменить",
   "common.delete": "Удалить",
   "common.save": "Сохранить",

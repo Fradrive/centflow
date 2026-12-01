@@ -1,7 +1,7 @@
-import type { Dict } from "../i18n";
+import type { Translations } from "../i18n";
 
 /** العربية (الفصحى) — صيغ الجمع الست: zero, one, two, few, many, other */
-const ar: Dict = {
+const ar: Translations = {
   "common.cancel": "إلغاء",
   "common.delete": "حذف",
   "common.save": "حفظ",

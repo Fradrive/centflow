@@ -3,6 +3,7 @@
 import { ArrowDownRight, ArrowUpRight } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
+import AnimatedMoney from "@/components/AnimatedMoney";
 import CategoryGlyph from "@/components/CategoryGlyph";
 import { noFlash } from "@/components/motion";
 import {
@@ -18,7 +19,7 @@ import {
 import { num, t, tn } from "@/lib/i18n";
 import { formatMoney, percent } from "@/lib/money";
 import { sum, sumBy } from "@/lib/stats";
-import type { State } from "@/lib/types";
+import type { Entry, State } from "@/lib/types";
 
 /** Altura das barras de cada dia */
 const BAR_H = 76;
@@ -31,7 +32,49 @@ type Props = {
   state: State;
   month: string;
   today: string;
+  /** Mostra um mês de exemplo (no tutorial, quando ainda não há despesas) */
+  demo?: boolean;
 };
+
+/**
+ * Mês de exemplo para o tutorial: café quase todos os dias, compras ao fim de semana,
+ * transportes e um cinema, com alguns dias sem gastos; o mês anterior um pouco mais barato.
+ */
+function demoState(month: string): State {
+  const entries: Entry[] = [];
+  const add = (itemId: string, amount: number, date: string) =>
+    entries.push({ id: `demo-${entries.length}`, itemId, amount, date });
+  for (const [key, cheaper] of [
+    [month, 1],
+    [shiftMonth(month, -1), 0.85],
+  ] as const) {
+    for (let d = 1; d <= daysInMonth(key); d++) {
+      const date = dateInMonth(key, d);
+      if (d % 4 === 0) continue; // dias sem gastos
+      if (d % 2 === 1) add("demo-coffee", Math.round(180 * cheaper), date);
+      if (d % 7 === 6) add("demo-groceries", Math.round((3240 + (d % 3) * 450) * cheaper), date);
+      if (d % 5 === 2) add("demo-transit", 690, date);
+      if (d === 14) add("demo-cinema", Math.round(950 * cheaper), date);
+    }
+  }
+  return {
+    categories: [
+      { id: "demo-food", name: t("seed.food"), kind: "expense", icon: "food", color: "orange" },
+      { id: "demo-transport", name: t("seed.transport"), kind: "expense", icon: "bus", color: "blue" },
+      { id: "demo-leisure", name: t("seed.leisure"), kind: "expense", icon: "movie", color: "purple" },
+    ],
+    subcategories: [],
+    items: [
+      { id: "demo-groceries", name: t("seed.groceries"), categoryId: "demo-food" },
+      { id: "demo-coffee", name: t("seed.coffee"), categoryId: "demo-food" },
+      { id: "demo-transit", name: t("seed.transit"), categoryId: "demo-transport" },
+      { id: "demo-cinema", name: t("seed.cinema"), categoryId: "demo-leisure" },
+    ],
+    entries,
+    recurring: [],
+    settings: { currency: "EUR", theme: "dark", language: "en-GB" },
+  };
+}
 
 function Row({ icon, title, detail, value }: { icon: ReactNode; title: string; detail: string; value?: string }) {
   return (
@@ -52,7 +95,10 @@ function StatusIcon({ up }: { up: boolean }) {
   return (
     <span
       className="grid h-8 w-8 shrink-0 place-items-center rounded-[9.6px]"
-      style={{ background: `color-mix(in srgb, ${color} 18%, transparent)`, color }}
+      style={{
+        background: `color-mix(in srgb, ${color} var(--icon-fill, 18%), transparent)`,
+        color: `color-mix(in oklab, ${color}, white var(--icon-glyph, 0%))`,
+      }}
     >
       {up ? <ArrowUpRight size={18} weight="bold" /> : <ArrowDownRight size={18} weight="bold" />}
     </span>
@@ -81,7 +127,10 @@ function CompareBar({ label, value, max, color }: { label: string; value: number
 }
 
 /** Resumo do mês ao estilo do Tempo de ecrã: média por dia, gasto de cada dia, destaques e comparação */
-export default function MonthSummary({ state, month, today }: Props) {
+export default function MonthSummary({ state: saved, month, today: now, demo = false }: Props) {
+  // no exemplo, o mês conta como completo
+  const state = demo ? demoState(month) : saved;
+  const today = demo ? dateInMonth(month, daysInMonth(month)) : now;
   const itemById = new Map(state.items.map((i) => [i.id, i]));
   const catById = new Map(state.categories.map((c) => [c.id, c]));
   const categoryOf = (itemId: string) => itemById.get(itemId)?.categoryId;
@@ -128,9 +177,16 @@ export default function MonthSummary({ state, month, today }: Props) {
       <div className="px-4 pb-3 pt-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[13px] text-ink-3">{t("summary.dailyAverage")}</p>
+            <p className="flex items-center gap-2 text-[13px] text-ink-3">
+              {t("summary.dailyAverage")}
+              {demo && (
+                <span className="rounded-full bg-fill px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-2">
+                  {t("summary.example")}
+                </span>
+              )}
+            </p>
             <p className="font-rounded text-[30px] font-bold leading-tight tracking-[-0.01em]">
-              {formatMoney(avg)}
+              <AnimatedMoney cents={avg} firstDuration={3.15} />
             </p>
           </div>
           {noSpend > 0 && (

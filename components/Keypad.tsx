@@ -7,6 +7,7 @@ import CalendarPicker from "@/components/CalendarPicker";
 import { fade } from "@/components/motion";
 import Switch from "@/components/Switch";
 import { dayLabel, dayOfMonth, occurrenceAfter, shortDate } from "@/lib/dates";
+import { playSound } from "@/lib/feedback";
 import { t } from "@/lib/i18n";
 import { currencyAffix, currencyDecimals, decimalSeparator, digit, parseAmount } from "@/lib/money";
 
@@ -137,7 +138,10 @@ export function AmountPanel(p: PanelProps) {
                 ) : (
                   <button
                     key={key}
-                    onClick={() => p.onKey(key)}
+                    onClick={() => {
+                      playSound("key");
+                      p.onKey(key);
+                    }}
                     aria-label={key === "del" ? t("keypad.deleteDigit") : key === "." ? decimalSeparator() : key}
                     className="press grid h-[54px] place-items-center rounded-[14px] bg-s2 text-[26px] active:bg-s3"
                   >

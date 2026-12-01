@@ -1,6 +1,7 @@
 "use client";
 
 import { CaretLeft, CaretRight, GearSix } from "@phosphor-icons/react";
+import { playSound } from "@/lib/feedback";
 import { isRTL, t } from "@/lib/i18n";
 
 /** Voltar: só a seta, em verde simples (como a roda dentada) */
@@ -8,7 +9,10 @@ export function BackButton({ onClick }: { onClick: () => void }) {
   return (
     <button
       aria-label={t("common.back")}
-      onClick={onClick}
+      onClick={() => {
+        playSound("tap");
+        onClick();
+      }}
       className="press -ms-2 grid h-9 w-9 place-items-center rounded-full text-accent"
     >
       <CaretLeft size={24} weight="bold" mirrored={isRTL()} />
@@ -20,7 +24,10 @@ export function BackButton({ onClick }: { onClick: () => void }) {
 export function EditToggle({ editing, onClick }: { editing: boolean; onClick: () => void }) {
   return (
     <button
-      onClick={onClick}
+      onClick={() => {
+        playSound("tap");
+        onClick();
+      }}
       className={`press px-1 py-1 text-[17px] text-accent ${editing ? "font-semibold" : ""}`}
     >
       {editing ? t("common.done") : t("common.edit")}
@@ -46,7 +53,11 @@ export function GearButton({ onClick }: { onClick: () => void }) {
   return (
     <button
       aria-label={t("home.settings")}
-      onClick={onClick}
+      data-tour="settings"
+      onClick={() => {
+        playSound("tap");
+        onClick();
+      }}
       className="press -me-1 grid h-9 w-9 place-items-center rounded-full text-accent"
     >
       <GearSix size={24} weight="regular" />

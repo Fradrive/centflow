@@ -1,7 +1,7 @@
-import type { Dict } from "../i18n";
+import type { Translations } from "../i18n";
 
 /** Bahasa Indonesia (sem plural: uma só forma) */
-const id: Dict = {
+const id: Translations = {
   "common.cancel": "Batalkan",
   "common.delete": "Hapus",
   "common.save": "Simpan",

@@ -26,11 +26,14 @@ type Props = {
 
 function Row({
   category,
+  index,
   total,
   editing,
   onPress,
 }: {
   category: Category;
+  /** Lugar na lista: a linha só anima a posição quando isto muda (reordenar, apagar) */
+  index: number;
   total: number;
   editing: boolean;
   onPress: () => void;
@@ -41,6 +44,10 @@ function Row({
       value={category.id}
       dragListener={false}
       dragControls={drag}
+      // só se arrasta em Editar: um elemento arrastável volta a medir-se sempre que a página
+      // se redesenha, e ao voltar de uma categoria as linhas animavam de lado
+      drag={editing ? "y" : false}
+      layoutDependency={index}
       {...collapse}
       className="relative overflow-hidden bg-s1 after:absolute after:bottom-0 after:start-[64px] after:end-0 after:h-px after:bg-sep last:after:hidden"
       whileDrag={{
@@ -140,9 +147,10 @@ export default function Categories({
         className="fade-up mt-4 overflow-hidden rounded-[20px] bg-s1"
       >
         <AnimatePresence initial={false}>
-          {state.categories.map((c) => (
+          {state.categories.map((c, i) => (
             <Row
               key={c.id}
+              index={i}
               category={c}
               total={byCat.get(c.id) ?? 0}
               editing={editing}

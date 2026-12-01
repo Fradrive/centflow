@@ -57,6 +57,12 @@ async function run<T>(
   });
 }
 
+/** Apaga todas as cópias diárias deste telemóvel */
+export async function clearBackups(): Promise<void> {
+  if (typeof indexedDB === "undefined") return;
+  await run("readwrite", (s) => s.clear());
+}
+
 /** Cópias guardadas no telemóvel, a mais recente primeiro */
 export async function listBackups(): Promise<Backup[]> {
   const all = await run<Backup[]>("readonly", (s) => s.getAll() as IDBRequest<Backup[]>);

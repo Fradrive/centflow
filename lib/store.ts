@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { dayOfMonth, isLastDayOfMonth, monthKey, nextOccurrence, todayISO } from "./dates";
 import { DEFAULT_LANGUAGE, LEGACY_LANGUAGE, isLanguage, language, setLanguage } from "./i18n";
+import { setSounds } from "./feedback";
 import { setCurrency } from "./money";
 import { freeColor, legacyColor } from "./palette";
 import { CARRO, GASOLEO_ID, SEED, SEED_ICONS, localizeSeeds, markSeeds } from "./seed";
@@ -100,6 +101,7 @@ function getSnapshot(): State {
     state = load();
     setLanguage(state.settings.language);
     setCurrency(state.settings.currency);
+    setSounds(state.settings.sounds !== false);
   }
   return state;
 }
@@ -119,6 +121,7 @@ function commit(next: State) {
   state = next;
   setLanguage(next.settings.language);
   setCurrency(next.settings.currency);
+  setSounds(next.settings.sounds !== false);
   persist(next);
   listeners.forEach((l) => l());
 }
@@ -191,6 +194,17 @@ export function clearMonth(month: string) {
 /** Apaga todos os registos de sempre (categorias e subscrições ficam) */
 export function clearAllEntries() {
   commit({ ...getSnapshot(), entries: [] });
+}
+
+/** Apaga tudo o que a app guardou e volta ao estado de uma instalação nova */
+export function resetAll() {
+  try {
+    localStorage.removeItem(KEY);
+    localStorage.removeItem(LEGACY_KEY);
+  } catch {
+    // sem armazenamento: basta voltar ao estado inicial em memória
+  }
+  commit(SEED);
 }
 
 /* Categorias, subcategorias e itens */

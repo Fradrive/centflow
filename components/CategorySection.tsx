@@ -140,8 +140,9 @@ export default function CategorySection(props: Props) {
   });
   const tiles = (list: Item[]) => (
     <AnimatePresence initial={false}>
-      {list.map((item) => (
-        <motion.div key={item.id} layout {...pop}>
+      {list.map((item, i) => (
+        // só anima a posição quando um mosaico muda de lugar (não quando a página se mexe)
+        <motion.div key={item.id} layout layoutDependency={i} {...pop}>
           <Tile
             item={item}
             total={byItem.get(item.id) ?? 0}

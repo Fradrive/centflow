@@ -2,11 +2,12 @@
 
 import { ArrowDownRight, ArrowUpRight } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
-import { createElement, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import AnimatedMoney from "@/components/AnimatedMoney";
+import CategoryGlyph from "@/components/CategoryGlyph";
 import EntryRow from "@/components/EntryRow";
 import Greeting from "@/components/Greeting";
-import { iconFor } from "@/components/icons";
+import { Wordmark } from "@/components/Logo";
 import LargeTitle from "@/components/LargeTitle";
 import MonthSummary from "@/components/MonthSummary";
 import { Chevron, GearButton, MoreButton } from "@/components/NavButtons";
@@ -15,10 +16,10 @@ import Carousel from "@/components/charts/Carousel";
 import Distribution, { type Slice } from "@/components/charts/Distribution";
 import Pace from "@/components/charts/Pace";
 import { noFlash } from "@/components/motion";
+import { playSound } from "@/lib/feedback";
 import { dayLabel, dayOfMonth, daysInMonth, monthKey, monthName, monthTitle, shiftMonth, yearLabel } from "@/lib/dates";
 import { t, tn } from "@/lib/i18n";
 import { percent } from "@/lib/money";
-import { LIGHT_COLORS, colorOf } from "@/lib/palette";
 import { cumulative, sum, sumBy } from "@/lib/stats";
 import type { State } from "@/lib/types";
 
@@ -30,10 +31,12 @@ type Props = {
   onSettings: () => void;
   onAllEntries: () => void;
   onCategories: () => void;
+  /** Tutorial a partir do passo do resumo: o resumo vazio mostra um exemplo */
+  tourDemo?: boolean;
 };
 
-/** Quantas categorias aparecem no bloco (as restantes ficam em "+N") */
-const JEWELS = 6;
+/** Até quantas categorias cabem paradas no bloco; com mais, a fita desliza */
+const FITS = 6;
 
 /** Cores do gráfico circular, do maior para o menor gasto (a primeira é o verde do logo) */
 const PIE = [
@@ -49,7 +52,16 @@ function BlockTitle({ children }: { children: string }) {
 }
 
 export default function Home(props: Props) {
-  const { state, month, today, onPickMonth, onSettings, onAllEntries, onCategories } = props;
+  const { state, month, today, onPickMonth, onSettings } = props;
+  // o mesmo toque dos botões principais ao abrir os registos ou as categorias
+  const onAllEntries = () => {
+    playSound("tap");
+    props.onAllEntries();
+  };
+  const onCategories = () => {
+    playSound("tap");
+    props.onCategories();
+  };
   const itemById = new Map(state.items.map((i) => [i.id, i]));
   const catById = new Map(state.categories.map((c) => [c.id, c]));
   const subById = new Map(state.subcategories.map((s) => [s.id, s]));
@@ -76,8 +88,7 @@ export default function Home(props: Props) {
     .filter((c) => valueOf(c.id) > 0)
     .sort((a, b) => valueOf(b.id) - valueOf(a.id));
   const top = ranked.slice(0, 5);
-  const glowA = colorOf(ranked[0] ?? state.categories[0]);
-  const glowB = colorOf(ranked[1] ?? state.categories[1] ?? state.categories[0]);
+  const ribbon = state.categories.length > FITS;
   const topIds = new Set(top.map((c) => c.id));
   const slices: Slice[] = [
     ...top.map((c, i) => ({ id: c.id, name: c.name, color: PIE[i], value: valueOf(c.id) })),
@@ -117,17 +128,19 @@ export default function Home(props: Props) {
       <LargeTitle
         title={monthTitle(month)}
         subtitle={yearLabel(month)}
+        center={<Wordmark />}
         eyebrow={<Greeting name={state.settings.name} />}
         onTitle={onPickMonth}
         accessory={<GearButton onClick={onSettings} />}
       />
 
-      <section className="fade-up mt-8 text-center">
+      <section data-tour="total" className="fade-up mt-8 text-center">
         <p className="text-[15px] text-ink-3">
           {isCurrent ? t("home.spentThisMonth") : t("home.spentIn", { month: monthName(month) })}
         </p>
         <AnimatedMoney
           cents={total}
+          firstDuration={3.15}
           className="font-rounded mt-0.5 block text-[52px] font-bold leading-[1.05] tracking-[-0.02em]"
         />
         {delta !== null && (
@@ -143,7 +156,7 @@ export default function Home(props: Props) {
         )}
       </section>
 
-      <div className="fade-up mt-8" style={{ "--i": 1 } as CSSProperties}>
+      <div data-tour="charts" className="fade-up mt-8" style={{ "--i": 1 } as CSSProperties}>
         <Carousel
           slides={[
             {
@@ -175,7 +188,7 @@ export default function Home(props: Props) {
         />
       </div>
 
-      <Reveal className="mt-8">
+      <Reveal className="mt-8" tour="recent">
         <BlockTitle>{t("home.recent")}</BlockTitle>
         <div className="relative overflow-hidden rounded-[20px] bg-s1">
           <ul>
@@ -223,38 +236,25 @@ export default function Home(props: Props) {
         </div>
       </Reveal>
 
-      <Reveal className="mt-8">
+      <Reveal className="mt-8" tour="categories">
         <BlockTitle>{t("home.categories")}</BlockTitle>
-        {/* as cores das categorias com mais gasto acendem o cartão; cada categoria é uma "joia" */}
-        <button
-          onClick={onCategories}
-          className="press block w-full overflow-hidden rounded-[20px] p-4 text-start"
-          style={{
-            background: `radial-gradient(85% 130% at 100% 100%, color-mix(in srgb, ${glowB} 16%, transparent), transparent 70%), radial-gradient(120% 150% at 0% 0%, color-mix(in srgb, ${glowA} 24%, transparent), transparent 62%), var(--s1)`,
-          }}
-        >
-          <span className="flex items-center justify-between">
-            <span className="flex items-center gap-2">
-              {state.categories.slice(0, JEWELS).map((c, i) => (
-                <motion.span
-                  key={c.id}
-                  {...noFlash}
-                  className="jewel"
-                  style={{ "--c": colorOf(c) } as CSSProperties}
-                  data-light={LIGHT_COLORS.has(c.color ?? "") || undefined}
-                  initial={{ opacity: 0, scale: 0.5, y: 6 }}
-                  whileInView={{ opacity: 1, scale: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ type: "spring", stiffness: 420, damping: 22, delay: 0.08 + i * 0.05 }}
-                >
-                  {createElement(iconFor(c.icon), { size: 18, weight: "fill" })}
-                </motion.span>
-              ))}
-              {state.categories.length > JEWELS && (
-                <span className="tnum grid h-9 min-w-9 place-items-center rounded-[10.8px] bg-fill px-2 text-[13px] font-semibold text-ink-2">
-                  +{state.categories.length - JEWELS}
-                </span>
-              )}
+        {/*
+          Os ícones são os da app (quadrados com tinta) numa fita que desliza devagar quando
+          não cabem todos: vêem-se todas as categorias sem "+N".
+        */}
+        <button onClick={onCategories} className="press block w-full overflow-hidden rounded-[20px] bg-s1 p-4 text-start">
+          <span className="flex items-center gap-2">
+            <span className={`ribbon min-w-0 flex-1 ${ribbon ? "ribbon-fade" : ""}`}>
+              <span
+                className={`flex w-max gap-2 ${ribbon ? "ribbon-track" : ""}`}
+                style={ribbon ? ({ "--ribbon-time": `${state.categories.length * 3.2}s` } as CSSProperties) : undefined}
+              >
+                {(ribbon ? [...state.categories, ...state.categories] : state.categories).map((c, i) => (
+                  <span key={`${c.id}-${i}`} aria-hidden={i >= state.categories.length || undefined}>
+                    <CategoryGlyph category={c} size={36} />
+                  </span>
+                ))}
+              </span>
             </span>
             <Chevron size={16} />
           </span>
@@ -265,9 +265,9 @@ export default function Home(props: Props) {
         </button>
       </Reveal>
 
-      <Reveal className="mt-8">
+      <Reveal className="mt-8" tour="summary">
         <BlockTitle>{t("home.summary", { month: monthName(month), Month: monthTitle(month) })}</BlockTitle>
-        <MonthSummary state={state} month={month} today={today} />
+        <MonthSummary state={state} month={month} today={today} demo={props.tourDemo && total === 0} />
       </Reveal>
     </>
   );

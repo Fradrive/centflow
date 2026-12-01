@@ -7,8 +7,10 @@ import { swap } from "@/components/motion";
 import Sheet from "@/components/Sheet";
 import TintIcon from "@/components/TintIcon";
 import { monthName } from "@/lib/dates";
+import { playSound } from "@/lib/feedback";
 import { t, tn } from "@/lib/i18n";
-import { clearAllEntries, clearMonth } from "@/lib/store";
+import { clearBackups } from "@/lib/backup";
+import { clearAllEntries, clearMonth, resetAll } from "@/lib/store";
 
 type Props = {
   /** Mês que está aberto no Início */
@@ -16,6 +18,8 @@ type Props = {
   monthCount: number;
   totalCount: number;
   onClose: () => void;
+  /** Depois de apagar tudo: a app volta ao Início e à apresentação inicial */
+  onReset: () => void;
 };
 
 /** Linha destrutiva: passa, com transição, a uma confirmação no próprio sítio */
@@ -34,6 +38,7 @@ function DangerRow({ label, warning, disabled, onConfirm }: { label: string; war
                 </button>
                 <button
                   onClick={() => {
+                    playSound("delete");
                     onConfirm();
                     setConfirm(false);
                   }}
@@ -62,7 +67,7 @@ function DangerRow({ label, warning, disabled, onConfirm }: { label: string; war
 }
 
 /** Apagar os registos do mês aberto ou de sempre */
-export default function ClearDataSheet({ month, monthCount, totalCount, onClose }: Props) {
+export default function ClearDataSheet({ month, monthCount, totalCount, onClose, onReset }: Props) {
   return (
     <Sheet label={t("clear.title")} onClose={onClose}>
       <div className="px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
@@ -80,6 +85,20 @@ export default function ClearDataSheet({ month, monthCount, totalCount, onClose 
             disabled={totalCount === 0}
             warning={tn("clear.allWarning", totalCount)}
             onConfirm={clearAllEntries}
+          />
+        </div>
+
+        {/* tudo: como se a app tivesse acabado de ser instalada */}
+        <div className="mt-5 overflow-hidden rounded-[14px] bg-s2">
+          <DangerRow
+            label={t("clear.reset")}
+            disabled={false}
+            warning={t("clear.resetWarning")}
+            onConfirm={() => {
+              clearBackups().catch(() => {});
+              resetAll();
+              onReset();
+            }}
           />
         </div>
       </div>

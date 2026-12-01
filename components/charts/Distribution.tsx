@@ -3,6 +3,7 @@
 import { ChartDonut } from "@phosphor-icons/react";
 import { useState } from "react";
 import ChartCard, { ChartEmpty } from "@/components/charts/ChartCard";
+import AnimatedMoney from "@/components/AnimatedMoney";
 import { useReady } from "@/components/useReady";
 import { list, t } from "@/lib/i18n";
 import { formatMoney, percent } from "@/lib/money";
@@ -98,7 +99,7 @@ export default function Distribution({ slices, total, active, emptyText }: Props
                 {sel ? sel.name : t("chart.total")}
               </span>
               <span className="tnum text-[17px] font-semibold tracking-[-0.01em]">
-                {formatMoney(sel ? sel.value : total)}
+                {sel ? formatMoney(sel.value) : <AnimatedMoney cents={total} firstDuration={3.15} />}
               </span>
             </div>
           </div>

@@ -25,8 +25,7 @@
   --toast: rgba(44, 44, 46, 0.94);
   --glass: rgba(118, 118, 128, 0.24);
   --glass-edge: rgba(255, 255, 255, 0.08);
-  /* escurece o símbolo dos ícones de categoria (só no modo claro) */
-  --glyph-dim: 0%;
+  /* ícones com tinta: no escuro, fundo suave (valor de cada ícone) e símbolo na cor */
   /* gráfico circular: cores contrastantes a começar no verde do logo (validadas nos dois modos) */
   --pie-1: #18a48f;
   --pie-2: #8f7cf2;
@@ -36,6 +35,10 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   /* curva da transição de navegação do iOS */
   --page-ease: cubic-bezier(0.32, 0.72, 0, 1);
+  /* degradê do logo (néon no escuro) */
+  --logo-1: #4af7df;
+  --logo-2: #14e0c2;
+  --logo-3: #009c86;
 }
 
 /* cores de sistema do iOS (modo claro) */
@@ -48,7 +51,7 @@
   --sep: rgba(60, 60, 67, 0.18);
   --ink: #000000;
   --ink-2: #4a4a50;
-  --ink-3: #7c7c82;
+  --ink-3: #6c6c71;
   --ink-4: #b4b4ba;
   --fill: rgba(120, 120, 128, 0.12);
   --accent: #0d9e88;
@@ -58,7 +61,11 @@
   --toast: rgba(255, 255, 255, 0.96);
   --glass: rgba(255, 255, 255, 0.72);
   --glass-edge: rgba(0, 0, 0, 0.06);
-  --glyph-dim: 30%;
+  /* logo sem halo no claro: o brilho desfocava os traços no fundo branco (a abertura, sempre preta, mantém-no) */
+  --logo-glow: none;
+  /* ícones no claro, como nas Definições do iPhone: fundo na cor e símbolo branco ao meio */
+  --icon-fill: 100%;
+  --icon-glyph: 100%;
 }
 
 @theme inline {
@@ -312,20 +319,67 @@ button {
  * Vidro das barras (efeito de "scroll edge" do iOS): desfoque com transparência que
  * se desvanece na borda, em vez de uma linha a separar.
  */
-.glass-bottom,
 .glass-top {
   -webkit-backdrop-filter: blur(16px) saturate(1.6);
   backdrop-filter: blur(16px) saturate(1.6);
 }
+/*
+ * Barra de baixo: desfoque progressivo (6 camadas, cada uma com o dobro do desfoque e a sua
+ * faixa) e um véu de cor com degradê suavizado (muitas paragens numa curva, sem bandas).
+ * Em cima não se nota onde começa; junto ao fundo fica bem desfocado e mais escuro.
+ */
 .glass-bottom {
   background: linear-gradient(
     to bottom,
-    color-mix(in srgb, var(--bg) 0%, transparent),
-    color-mix(in srgb, var(--bg) 70%, transparent) 42%,
-    color-mix(in srgb, var(--bg) 86%, transparent)
+    color-mix(in srgb, var(--bg) 0%, transparent) 0%,
+    color-mix(in srgb, var(--bg) 3%, transparent) 15%,
+    color-mix(in srgb, var(--bg) 9%, transparent) 30%,
+    color-mix(in srgb, var(--bg) 18%, transparent) 45%,
+    color-mix(in srgb, var(--bg) 29%, transparent) 60%,
+    color-mix(in srgb, var(--bg) 40%, transparent) 75%,
+    color-mix(in srgb, var(--bg) 48%, transparent) 90%,
+    color-mix(in srgb, var(--bg) 52%, transparent) 100%
   );
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 38%);
-  mask-image: linear-gradient(to bottom, transparent, #000 38%);
+}
+.glass-bottom > i {
+  position: absolute;
+  inset: 0;
+}
+.glass-bottom > i:nth-child(1) {
+  -webkit-backdrop-filter: blur(1px);
+  backdrop-filter: blur(1px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 30%, transparent 45%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 12%, #000 30%, transparent 45%);
+}
+.glass-bottom > i:nth-child(2) {
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 12%, #000 30%, #000 45%, transparent 60%);
+  mask-image: linear-gradient(to bottom, transparent 12%, #000 30%, #000 45%, transparent 60%);
+}
+.glass-bottom > i:nth-child(3) {
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 30%, #000 45%, #000 60%, transparent 75%);
+  mask-image: linear-gradient(to bottom, transparent 30%, #000 45%, #000 60%, transparent 75%);
+}
+.glass-bottom > i:nth-child(4) {
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 45%, #000 60%, #000 75%, transparent 90%);
+  mask-image: linear-gradient(to bottom, transparent 45%, #000 60%, #000 75%, transparent 90%);
+}
+.glass-bottom > i:nth-child(5) {
+  -webkit-backdrop-filter: blur(14px) saturate(1.3);
+  backdrop-filter: blur(14px) saturate(1.3);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 60%, #000 75%, #000 90%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 60%, #000 75%, #000 90%, transparent 100%);
+}
+.glass-bottom > i:nth-child(6) {
+  -webkit-backdrop-filter: blur(22px) saturate(1.5);
+  backdrop-filter: blur(22px) saturate(1.5);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 75%, #000 90%);
+  mask-image: linear-gradient(to bottom, transparent 75%, #000 90%);
 }
 .glass-top {
   background: linear-gradient(
@@ -338,27 +392,64 @@ button {
   mask-image: linear-gradient(to top, transparent, #000 34%);
 }
 
-/* "joia" das categorias no Início: quadrado com os cantos dos outros ícones (30% do lado), luz em cima e sombra da mesma cor */
-.jewel {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 10.8px;
-  color: #fff;
-  background: radial-gradient(
-    circle at 32% 24%,
-    color-mix(in oklab, var(--c), white 30%),
-    var(--c) 52%,
-    color-mix(in oklab, var(--c), black 24%)
-  );
-  box-shadow:
-    0 6px 16px -6px color-mix(in srgb, var(--c) 80%, transparent),
-    inset 0 1px 1px rgba(255, 255, 255, 0.35),
-    inset 0 -2px 4px rgba(0, 0, 0, 0.18);
+/* fita das categorias no Início: desliza devagar e desvanece nas pontas */
+.ribbon {
+  overflow: hidden;
 }
-.jewel[data-light] {
-  color: rgba(0, 0, 0, 0.72);
+.ribbon-fade {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+}
+.ribbon-track {
+  animation: ribbon var(--ribbon-time, 24s) linear infinite;
+}
+[dir="rtl"] .ribbon-track {
+  animation-name: ribbon-rtl;
+}
+/* a fita tem a lista duas vezes: meio comprimento (mais meio intervalo) dá a volta sem salto */
+@keyframes ribbon {
+  to {
+    transform: translate3d(calc(-50% - 4px), 0, 0);
+  }
+}
+@keyframes ribbon-rtl {
+  to {
+    transform: translate3d(calc(50% + 4px), 0, 0);
+  }
+}
+
+/* "flow" do nome no Início: degradê do logo e um brilho que passa uma vez ao abrir */
+.wordmark-flow {
+  background: linear-gradient(
+      100deg,
+      transparent 40%,
+      rgba(255, 255, 255, 0.85) 50%,
+      transparent 60%
+    )
+    no-repeat,
+    linear-gradient(120deg, #4af7df, #14e0c2 55%, #009c86);
+  background-size:
+    250% 100%,
+    100% 100%;
+  background-position:
+    130% 0,
+    0 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: wordmark-sheen 1.3s var(--ease-out) 1.4s both;
+}
+@keyframes wordmark-sheen {
+  from {
+    background-position:
+      130% 0,
+      0 0;
+  }
+  to {
+    background-position:
+      -30% 0,
+      0 0;
+  }
 }
 
 /* frase da marca e saudação: letra serifada elegante (itálico só onde a escrita o tem) */

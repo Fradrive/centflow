@@ -1,7 +1,7 @@
-import type { Dict } from "../i18n";
+import type { Translations } from "../i18n";
 
 /** हिन्दी */
-const hi: Dict = {
+const hi: Translations = {
   "common.cancel": "रद्द करें",
   "common.delete": "हटाएँ",
   "common.save": "सहेजें",

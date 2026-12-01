@@ -75,6 +75,7 @@ const en = {
   "summary.less": "{amount} less",
   "summary.lessToDate": "{amount} less by this date",
   "summary.empty": "No expenses this month yet.",
+  "summary.example": "Example",
 
   "entries.subtitle": "Expenses · {year}",
   "entries.count": { one: "{n} expense", other: "{n} expenses" },
@@ -237,6 +238,9 @@ const en = {
   "clear.monthWarning": { one: "Deletes {n} expense from {month}.", other: "Deletes {n} expenses from {month}." },
   "clear.allWarning": { one: "Deletes your only expense.", other: "Deletes all {n} expenses, ever." },
 
+  "clear.reset": "Erase everything and start over",
+  "clear.resetWarning": "Deletes everything on this device: expenses, categories, subscriptions, your name, settings and daily backups. The app starts again from the beginning. This can't be undone.",
+
   "toast.undo": "Undo",
   "toast.expense": "Expense",
 
@@ -251,6 +255,31 @@ const en = {
   "onboarding.nameText": "We'll use it to greet you.",
   "onboarding.skip": "Not now",
   "onboarding.start": "Get started",
+
+  "settings.sounds": "Sounds",
+  "help.tour": "Show the tutorial again",
+  "tour.next": "Next",
+  "tour.done": "Done",
+  "tour.skip": "Skip",
+  "tour.step": "{n} of {total}",
+  "tour.titleTitle": "Your month",
+  "tour.titleText": "Tap the month to look at another one. Everything on this page follows the month you choose.",
+  "tour.totalTitle": "Spent this month",
+  "tour.totalText": "The total so far and how it compares with last month by the same date.",
+  "tour.chartsTitle": "Charts",
+  "tour.chartsText": "Swipe to switch between categories and the month’s pace. Tap a slice or a day to see the detail.",
+  "tour.recentTitle": "Recent transactions",
+  "tour.recentText": "Your latest expenses. See All opens the full list.",
+  "tour.categoriesTitle": "Categories",
+  "tour.categoriesText": "Open them to change names, icons, colors and monthly budgets.",
+  "tour.summaryTitle": "Month summary",
+  "tour.summaryText": "Daily average, no-spend days, your largest expense and the comparison with last month.",
+  "tour.addTitle": "Add an expense",
+  "tour.addText": "Type the amount, then choose the category and the item.",
+  "tour.entriesTitle": "Expenses",
+  "tour.entriesText": "Every expense of the month, grouped by day. Tap one to edit or delete it.",
+  "tour.settingsTitle": "Settings",
+  "tour.settingsText": "Language, currency, backups and help. You can replay this tour from Help.",
 
   "seed.food": "Food",
   "seed.leisure": "Leisure",
@@ -289,6 +318,7 @@ export const enGB: Partial<Dict> = {
   "categories.editHint": "Tap a category to change its name, icon, colour or budget. Drag the handle to reorder.",
   "help.a3": "Yes. In Categories, tap Edit to rename, change the icon and colour, set a monthly budget, reorder or delete. Inside a category, Edit lets you add items and subcategories.",
   "color.gray": "Grey",
+  "tour.categoriesText": "Open them to change names, icons, colours and monthly budgets.",
   "backup.intro": "Every day at 4 am the app saves a copy on this device by itself (the last 7 days). If the app is closed at that time, the copy is made when you open it.",
 };
 

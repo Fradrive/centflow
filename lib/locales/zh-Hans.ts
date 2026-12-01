@@ -1,7 +1,7 @@
-import type { Dict } from "../i18n";
+import type { Translations } from "../i18n";
 
 /** 简体中文 */
-const zhHans: Dict = {
+const zhHans: Translations = {
   "common.cancel": "取消",
   "common.delete": "删除",
   "common.save": "保存",
