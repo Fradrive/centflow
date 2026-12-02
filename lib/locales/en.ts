@@ -238,7 +238,7 @@ const en = {
   "clear.monthWarning": { one: "Deletes {n} expense from {month}.", other: "Deletes {n} expenses from {month}." },
   "clear.allWarning": { one: "Deletes your only expense.", other: "Deletes all {n} expenses, ever." },
 
-  "clear.reset": "Reset app",
+  "clear.reset": "Factory reset",
   "clear.resetWarning": "Deletes all data. This can't be undone.",
 
   "toast.undo": "Undo",
