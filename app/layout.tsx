@@ -21,7 +21,9 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: "Centflow",
-    statusBarStyle: "black-translucent",
+    // "default" e não "black-translucent": com esse, o iOS não deixa a app chegar ao fundo do ecrã
+    // (fica uma faixa por baixo da barra de baixo, do tamanho da barra de estado)
+    statusBarStyle: "default",
   },
   formatDetection: { telephone: false },
 };

@@ -83,10 +83,31 @@ function measure(step: Step, els: HTMLElement[]): Box {
   return { top, left: r.left - PAD, width, height, radius: step.round ? Math.min(width, height) / 2 : 24 };
 }
 
-/** Cartão por baixo do recorte; se o recorte estiver na metade de baixo, por cima */
+/** Zona do ecrã onde o cartão pode estar (fora da barra de estado e da barra deslizante do iPhone) */
+function screen() {
+  const probe = document.createElement("div");
+  probe.style.cssText =
+    "position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)";
+  document.body.appendChild(probe);
+  const cs = getComputedStyle(probe);
+  const area = { top: (parseFloat(cs.paddingTop) || 0) + 12, bottom: innerHeight - (parseFloat(cs.paddingBottom) || 0) - 12 };
+  probe.remove();
+  return area;
+}
+
+/**
+ * Cartão por baixo do recorte; se o recorte estiver na metade de baixo, por cima. Se não couber
+ * desse lado vai para o outro, e nunca sai do ecrã (os botões ficam sempre à mão).
+ */
 function place(box: Box, cardHeight: number) {
-  const below = box.top + box.height / 2 < innerHeight * 0.55;
-  return { below, card: below ? box.top + box.height + GAP : box.top - GAP - cardHeight };
+  const area = screen();
+  const fitsBelow = box.top + box.height + GAP + cardHeight <= area.bottom;
+  const fitsAbove = box.top - GAP - cardHeight >= area.top;
+  let below = box.top + box.height / 2 < innerHeight * 0.55;
+  if (below && !fitsBelow && fitsAbove) below = false;
+  else if (!below && !fitsAbove && fitsBelow) below = true;
+  const top = below ? box.top + box.height + GAP : box.top - GAP - cardHeight;
+  return { below, card: Math.min(Math.max(top, area.top), area.bottom - cardHeight) };
 }
 
 /**
@@ -112,16 +133,19 @@ export default function Tour({ onDone, onStep }: { onDone: () => void; onStep?: 
     if (!els.length) els = [...document.querySelectorAll<HTMLElement>(`nav [data-tour="${step.target}"]`)];
     const scroller = els[0]?.closest<HTMLElement>(".page-scroll") ?? null;
 
-    // scroll final: o bloco fica a um quinto da altura do ecrã (o cartão cabe por baixo)
+    // scroll final: o bloco fica a um quinto da altura do ecrã; se for alto, sobe o que for
+    // preciso para o cartão caber por baixo dele
+    const now = measure(step, els);
     const s0 = scroller?.scrollTop ?? 0;
     let s1 = s0;
     if (scroller) {
-      const y = s0 + els[0].getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-      s1 = Math.min(Math.max(0, y - innerHeight * 0.2), scroller.scrollHeight - scroller.clientHeight);
+      const area = screen();
+      const space = now.height + GAP + cardEl.offsetHeight;
+      const top = Math.max(area.top, Math.min(innerHeight * 0.2, area.bottom - space));
+      s1 = Math.min(Math.max(0, s0 + now.top - top), scroller.scrollHeight - scroller.clientHeight);
     }
 
     // onde o recorte acaba, já com o scroll final (os blocos sobem com a página; a barra de baixo não)
-    const now = measure(step, els);
     const to: Box = { ...now, top: now.top - (s1 - s0) };
     const end = place(to, cardEl.offsetHeight);
     const from = shown.current;
