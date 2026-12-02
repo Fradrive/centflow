@@ -170,6 +170,10 @@ button {
 .page-settling {
   transition: transform 280ms var(--page-ease);
 }
+/* ao deslizar para voltar: por cima das outras páginas tapadas, por baixo da que sai */
+.page-swipe-under {
+  z-index: 1 !important;
+}
 .page-settling::after {
   transition: opacity 280ms var(--page-ease);
 }

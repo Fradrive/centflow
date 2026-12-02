@@ -6,6 +6,7 @@ import AddSheet, { type NewExpense } from "@/components/AddSheet";
 import AmountSheet from "@/components/AmountSheet";
 import BackupSheet from "@/components/BackupSheet";
 import ClearDataSheet from "@/components/ClearDataSheet";
+import FilterSheet from "@/components/FilterSheet";
 import CurrencySheet from "@/components/CurrencySheet";
 import LanguageSheet from "@/components/LanguageSheet";
 import ManageSheet, { type ManageTarget } from "@/components/ManageSheet";
@@ -26,6 +27,7 @@ import Help from "@/components/screens/Help";
 import Home from "@/components/screens/Home";
 import Settings from "@/components/screens/Settings";
 import { msUntilBackupHour, saveDailyBackup } from "@/lib/backup";
+import { NO_FILTERS, type EntryFilters } from "@/lib/filters";
 import { dayOfMonth, monthKey, occurrenceAfter, todayISO } from "@/lib/dates";
 import { playSound } from "@/lib/feedback";
 import { isRTL, t } from "@/lib/i18n";
@@ -60,6 +62,7 @@ type Sheet =
   | { kind: "name" }
   | { kind: "backup" }
   | { kind: "clear" }
+  | { kind: "filters" }
   | null;
 
 /** Transição em curso entre duas páginas (a que sai pode já não estar na pilha) */
@@ -83,6 +86,9 @@ export default function App() {
   const [stack, setStack] = useState<Route[]>([]);
   const [transition, setTransition] = useState<Transition | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
+  // pesquisa e filtros dos Registos (a folha dos filtros conta quantos ficam)
+  const [query, setQuery] = useState("");
+  const [filters, setFilters] = useState<EntryFilters>(NO_FILTERS);
   const [toast, setToast] = useState<ToastData | null>(null);
   const [phase, setPhase] = useState<"intro" | "reveal" | "done">("intro");
   const [touring, setTouring] = useState(false);
@@ -262,6 +268,19 @@ export default function App() {
         return <NameSheet key="name" value={state.settings.name ?? ""} onClose={closeSheet} />;
       case "backup":
         return <BackupSheet key="backup" onClose={closeSheet} />;
+      case "filters":
+        return (
+          <FilterSheet
+            key="filters"
+            state={state}
+            filters={filters}
+            month={month}
+            today={today}
+            query={query}
+            onChange={setFilters}
+            onClose={closeSheet}
+          />
+        );
       case "clear":
         return (
           <ClearDataSheet
@@ -415,7 +434,16 @@ export default function App() {
           today={today}
           onPickMonth={() => setSheet({ kind: "month" })}
           onSettings={() => push({ kind: "settings" })}
+          query={query}
+          filters={filters}
+          onQuery={setQuery}
+          onFilters={setFilters}
+          onOpenFilters={() => setSheet({ kind: "filters" })}
           onOpen={(entryId) => setSheet({ kind: "entry", entryId })}
+          onDelete={(entryId) => {
+            playSound("delete");
+            deleteEntry(entryId);
+          }}
         />
       ),
     });

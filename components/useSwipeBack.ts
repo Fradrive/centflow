@@ -44,7 +44,7 @@ export function useSwipeBack({ enabled, topKey, underKey, onBack }: Options) {
     };
     const clear = () => {
       for (const el of [top, under]) {
-        el.classList.remove("page-swiping", "page-settling");
+        el.classList.remove("page-swiping", "page-settling", "page-swipe-under");
         el.style.transform = "";
         el.style.removeProperty("--dim");
       }
@@ -72,6 +72,8 @@ export function useSwipeBack({ enabled, topKey, underKey, onBack }: Options) {
           return;
         }
         top.classList.add("page-swiping");
+        // a página para onde se volta fica por cima das outras tapadas (ex.: o outro separador)
+        under.classList.add("page-swipe-under");
       }
       e.preventDefault();
       const dt = e.timeStamp - g.lastT;
