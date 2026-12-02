@@ -238,8 +238,8 @@ const pt: Dict = {
   "clear.monthWarning": { one: "Apaga {n} registo de {month}.", other: "Apaga {n} registos de {month}." },
   "clear.allWarning": { one: "Apaga o único registo.", other: "Apaga todos os {n} registos, de sempre." },
 
-  "clear.reset": "Apagar tudo e recomeçar",
-  "clear.resetWarning": "Apaga tudo neste dispositivo: registos, categorias, subscrições, o teu nome, as definições e as cópias diárias. A app volta ao início. Não dá para desfazer.",
+  "clear.reset": "Repor a app",
+  "clear.resetWarning": "Apaga todos os dados. Não dá para desfazer.",
 
   "toast.undo": "Desfazer",
   "toast.expense": "Despesa",
