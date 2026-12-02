@@ -269,9 +269,6 @@ export default function Home(props: Props) {
         <BlockTitle>{t("home.summary", { month: monthName(month), Month: monthTitle(month) })}</BlockTitle>
         <MonthSummary state={state} month={month} today={today} demo={props.tourDemo && total === 0} />
       </Reveal>
-
-      {/* no tutorial, espaço a mais no fim: o resumo pode subir o suficiente para o cartão caber por baixo */}
-      {props.tourDemo && <div aria-hidden className="h-[50vh]" />}
     </>
   );
 }

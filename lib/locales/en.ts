@@ -238,8 +238,8 @@ const en = {
   "clear.monthWarning": { one: "Deletes {n} expense from {month}.", other: "Deletes {n} expenses from {month}." },
   "clear.allWarning": { one: "Deletes your only expense.", other: "Deletes all {n} expenses, ever." },
 
-  "clear.reset": "Factory reset",
-  "clear.resetWarning": "Deletes all data. This can't be undone.",
+  "clear.reset": "Erase everything and start over",
+  "clear.resetWarning": "Deletes everything on this device: expenses, categories, subscriptions, your name, settings and daily backups. The app starts again from the beginning. This can't be undone.",
 
   "toast.undo": "Undo",
   "toast.expense": "Expense",
