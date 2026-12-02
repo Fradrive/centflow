@@ -99,7 +99,7 @@ export default function Distribution({ slices, total, active, emptyText }: Props
                 {sel ? sel.name : t("chart.total")}
               </span>
               <span className="tnum text-[17px] font-semibold tracking-[-0.01em]">
-                {sel ? formatMoney(sel.value) : <AnimatedMoney cents={total} firstDuration={3.15} />}
+                {sel ? formatMoney(sel.value) : <AnimatedMoney cents={total} firstDuration={2.7} />}
               </span>
             </div>
           </div>

@@ -140,7 +140,7 @@ export default function Home(props: Props) {
         </p>
         <AnimatedMoney
           cents={total}
-          firstDuration={3.15}
+          firstDuration={2.7}
           className="font-rounded mt-0.5 block text-[52px] font-bold leading-[1.05] tracking-[-0.02em]"
         />
         {delta !== null && (

@@ -186,7 +186,7 @@ export default function MonthSummary({ state: saved, month, today: now, demo = f
               )}
             </p>
             <p className="font-rounded text-[30px] font-bold leading-tight tracking-[-0.01em]">
-              <AnimatedMoney cents={avg} firstDuration={3.15} />
+              <AnimatedMoney cents={avg} firstDuration={2.7} />
             </p>
           </div>
           {noSpend > 0 && (
